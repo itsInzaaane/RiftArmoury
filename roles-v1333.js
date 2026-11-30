@@ -136,11 +136,17 @@
   status='loading';working=(async()=>{for(const item of SOURCES){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
    try{const response=await fetch(item.url,{cache:force?'reload':'default',signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status);
     const fetched=extract(await response.json());if(fetched.length<150)throw Error('Incomplete card-text snapshot: '+fetched.length);
-    indexRows(fetched);source=item.name;status='ready';updated=Date.now();try{localStorage.setItem(STORE,JSON.stringify({rows,source,updated}));}catch(e){console.warn('Card role cache full',e);}notify();return {count:rows.length,source};
+    indexRows(fetched);source=item.name;status='ready';updated=Date.now();window.RiftArmouryPublicCache?.putSoon(STORE,JSON.stringify({rows,source,updated}));notify();return {count:rows.length,source};
    }catch(e){console.warn('Role text source unavailable:',item.name,e);}finally{clearTimeout(timer);}
   }status=rows.length?'ready':'unavailable';notify();return {count:rows.length,source};})().finally(()=>{working=null;});return working;
  }
  function ingest(data){const parsed=extract(data);indexRows(parsed);source='Injected dataset';status='ready';updated=Date.now();notify();return parsed.length;}
  window.RiftArmouryRoles={version:'1.34',groups:GROUPS,roles:ROLES,lookup,suggested,details,saveSelection,reset,renderBadges,refresh,status:()=>({status,source,count:rows.length,updated}),ingest,extract};
- readCache();Promise.resolve().then(()=>refresh(false)).catch(e=>console.warn('Role loading issue',e));
+ readCache();
+ window.RiftArmouryPublicCache?.read(STORE).then(raw=>{
+  if(rows.length||!raw)return;
+  const obj=JSON.parse(raw);
+  if(obj?.rows&&Array.isArray(obj.rows)){indexRows(obj.rows);source=String(obj.source||'Cached card text');updated=Number(obj.updated)||0;status='ready';notify();}
+ }).catch(e=>console.warn('Optional cached role text unavailable',e));
+ Promise.resolve().then(()=>refresh(false)).catch(e=>console.warn('Role loading issue',e));
 })();

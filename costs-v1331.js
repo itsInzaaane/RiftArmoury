@@ -142,8 +142,7 @@
           const n=rebuild(rows,endpoint.name);
           if(n<180)throw Error('Insufficient collector-code matches: '+n);
           fetchedAt=Date.now();stateName='ready';
-          try{localStorage.setItem(CACHE_KEY,JSON.stringify({at:fetchedAt,source,rows}));}
-          catch(e){console.warn('Card cost cache could not be saved:',e);}
+          window.RiftArmouryPublicCache?.putSoon(CACHE_KEY,JSON.stringify({at:fetchedAt,source,rows}));
           render();return {count:n,source};
         }catch(e){error=e;console.warn('Card cost source unavailable:',endpoint.name,e);}
         finally{clearTimeout(timeout);}
@@ -158,6 +157,15 @@
   const api={version:'1.33.1',lookup,refresh,status:()=>({state:stateName,source,count:byCode.size,at:fetchedAt}),parse:normalizeRows,values};
   window.RiftArmouryAutoCosts=api;
   readCache();
+  window.RiftArmouryPublicCache?.read(CACHE_KEY).then(raw=>{
+   if(byCode.size>=200||!raw)return;
+   const saved=JSON.parse(raw);
+   if(saved&&Array.isArray(saved.rows)&&saved.rows.length>200){
+    fetchedAt=Number(saved.at)||0;
+    rebuild(saved.rows,String(saved.source||'Cached catalogue'));
+    stateName='ready';render();
+   }
+  }).catch(e=>console.warn('Optional cached card costs unavailable',e));
   // Populate automatically when the online catalogue is reachable. No inventory writes.
   Promise.resolve().then(()=>refresh(false)).catch(e=>console.warn('Auto cost load issue:',e));
 })();

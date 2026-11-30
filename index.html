@@ -11,11 +11,11 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="stylesheet" href="styles.css?v=1.34.0" />
-  <link rel="stylesheet" href="features-v121.css?v=1.34.0" />
-  <link rel="stylesheet" href="features-v132.css?v=1.34.0" />
-  <link rel="stylesheet" href="features-v133.css?v=1.34.0" />
-  <link rel="stylesheet" href="features-v134.css?v=1.34.0" />
+  <link rel="stylesheet" href="styles.css?v=1.34.2" />
+  <link rel="stylesheet" href="features-v121.css?v=1.34.2" />
+  <link rel="stylesheet" href="features-v132.css?v=1.34.2" />
+  <link rel="stylesheet" href="features-v133.css?v=1.34.2" />
+  <link rel="stylesheet" href="features-v134.css?v=1.34.2" />
 </head>
 <body>
 <div class="app-shell">
@@ -34,14 +34,16 @@
 <nav id="bottom-nav" class="bottom-nav" aria-label="Mobile navigation"></nav>
 <div id="modal-root"></div>
 <div id="toast-container" aria-live="polite"></div>
+<div id="storage-warning" role="alert" hidden><strong>⚠ Changes are NOT saved.</strong><span class="storage-warning-reason">Browser storage is unavailable.</span><div class="row wrap"><button class="btn btn-primary btn-small" data-action="backup">↧ Export JSON now</button><button class="btn btn-ghost btn-small" data-action="storage-retry">Retry save</button></div></div>
 <input type="file" id="restore-input" accept=".json,application/json" hidden />
-<script src="app.js?v=1.34.0" defer></script>
-<script src="features-v121.js?v=1.34.0" defer></script>
-<script src="features-v132.js?v=1.34.0" defer></script>
-<script src="costs-v1331.js?v=1.34.0" defer></script>
-<script src="roles-v1333.js?v=1.34.0" defer></script>
-<script src="features-v133.js?v=1.34.0" defer></script>
-<script src="features-v134.js?v=1.34.0" defer></script>
+<script src="cache-store-v1342.js?v=1.34.2" defer></script>
+<script src="app.js?v=1.34.2" defer></script>
+<script src="features-v121.js?v=1.34.2" defer></script>
+<script src="features-v132.js?v=1.34.2" defer></script>
+<script src="costs-v1331.js?v=1.34.2" defer></script>
+<script src="roles-v1333.js?v=1.34.2" defer></script>
+<script src="features-v133.js?v=1.34.2" defer></script>
+<script src="features-v134.js?v=1.34.2" defer></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', function () { navigator.serviceWorker.register('./service-worker.js').catch(function(e){ console.warn('Offline cache unavailable',e); }); }); }</script>
 </body>
 </html>

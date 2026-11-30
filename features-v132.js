@@ -219,10 +219,10 @@ document.addEventListener('click',event=>{
   let moved=0;
   for(const row of selections)for(let j=0;j<row.qty;j++){
    if(bulkQty(row.key)<1)break;
-   if(assignOne(active,entry,row.key))moved++;
+   if(assignOne(active,entry,row.key,false))moved++;
   }
   if(moved){logActivity(`Assigned ${moved} × ${entry.name} from Bulk to ${active.name}`,null,'assign');save();}
-  closeModal();render();toast(moved?`${moved} physical ${moved===1?'copy':'copies'} assigned; remaining deck requirements stay unassigned.`:'Card added to decklist; no physical copies moved.');return;
+  closeModal();render();if(!moved)toast('Card added to decklist; no physical copies moved.');else if(lastSaveOk)toast(`${moved} physical ${moved===1?'copy':'copies'} assigned and saved; remaining deck requirements stay unassigned.`);return;
  }
 },true);
 document.addEventListener('input',event=>{

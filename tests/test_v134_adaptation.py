@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     page.set_content(src)
     page.evaluate('''() => {let s={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>s[k]??null,setItem:(k,v)=>s[k]=String(v),removeItem:k=>delete s[k]},configurable:true});window.fetch=async()=>{throw Error('offline')};}''')
     for f in ['styles.css','features-v121.css','features-v132.css','features-v133.css','features-v134.css']:page.add_style_tag(content=(ROOT/f).read_text())
-    for f in ['app.js','features-v121.js','features-v132.js','costs-v1331.js','roles-v1333.js','features-v133.js','features-v134.js']:page.add_script_tag(content=(ROOT/f).read_text())
+    for f in ['cache-store-v1342.js','app.js','features-v121.js','features-v132.js','costs-v1331.js','roles-v1333.js','features-v133.js','features-v134.js']:page.add_script_tag(content=(ROOT/f).read_text())
     page.evaluate('''() => {
         catalog=[{id:'l1',name:'Jinx, Loose Cannon',shortName:'Jinx, Loose Cannon',code:'TST-L01',type:'Legend',domains:['Fury','Chaos'],imageUrl:'https://example.com/card1.jpg'},
         {id:'c1',name:'Jinx, Demolitionist',code:'TST-C01',type:'Champion Unit',supertype:'Champion',domains:['Fury'],tags:['Jinx'],imageUrl:'https://example.com/card2.jpg'},

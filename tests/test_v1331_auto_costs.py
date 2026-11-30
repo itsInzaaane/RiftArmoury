@@ -16,6 +16,7 @@ with sync_playwright() as pw:
   const data={};window.__fakeLocal=data;
   Object.defineProperty(window,'localStorage',{value:{getItem:k=>data[k]??null,setItem:(k,v)=>data[k]=String(v),removeItem:k=>delete data[k]},configurable:true});
   window.fetch=async()=>{throw Error('offline test')};
+  window.__publicCache={};window.RiftArmouryPublicCache={read:async k=>window.__publicCache[k]||null,putSoon:(key,v)=>{window.__publicCache[key]=v;}};
  }''')
  for style in ('styles.css','features-v121.css','features-v132.css','features-v133.css'):
   page.add_style_tag(content=(ROOT/style).read_text())
@@ -47,7 +48,8 @@ with sync_playwright() as pw:
  }''')
  result=page.evaluate('''async () => await window.RiftArmouryAutoCosts.refresh(true)''')
  assert result['count']>=300,result
- assert page.evaluate('Boolean(window.__fakeLocal["riftarmoury-auto-costs-v1331"])'), 'Cost catalogue should be cached independently of ownership'
+ assert page.evaluate('Boolean(window.__publicCache["riftarmoury-auto-costs-v1331"])'), 'Cost catalogue should be cached in a separate public metadata store'
+ assert not page.evaluate('Boolean(window.__fakeLocal["riftarmoury-auto-costs-v1331"])'), 'Large costs must no longer consume collection localStorage quota'
  values=page.evaluate('''() => {
    const d=state.decks[0];return {
     energy:window.RiftArmoury133.costData(d),power:window.RiftArmoury133.costData(d,'power'),

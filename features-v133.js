@@ -323,7 +323,7 @@
     if(action==='rv133-open-workshop'||action==='rv133-deck-workshop'){goWorkshop(ui.deckId||deck?.id);return;}
     if(action==='rv133-new-deck'){
       const name=prompt('New deck name','Untitled deck');if(name===null)return;
-      const d=createDeck(name.trim().slice(0,80)||'Untitled deck');ui.tab='decks';ui.deckId=d.id;render();toast('Deck created. Add your Legend, then choose legal cards.');return;
+      const d=createDeck(name.trim().slice(0,80)||'Untitled deck');ui.tab='decks';ui.deckId=d.id;render();if(lastSaveOk)toast('Deck saved. Add your Legend, then choose legal cards.');return;
     }
     if(action==='rv133-open-deck'){if(deck){ui.tab='decks';ui.deckId=deck.id;render();}return;}
     if(action==='rv133-reset-roles'){

@@ -10,3 +10,10 @@
 @media(max-width:850px){.rv134-home-grid{grid-template-columns:1fr}.rv134-cards{grid-template-columns:1fr}.rv134-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.rv134-two,.rv134-crop-layout{grid-template-columns:1fr}.rv134-live-text{max-width:85%}.rv134-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.rv134-nav .btn{min-width:0}.rv134-original-image{max-width:280px}.rv134-card-thumb{width:42px;height:56px;flex-basis:42px}.rv134-hero-manage{padding-left:20px}}
 .rv134-constraint-line{display:block;padding:6px 0;color:#a9c5e5;font-size:10px;line-height:1.6}.rv134-check-other{display:flex;gap:9px;align-items:center;margin:16px 0}.rv134-check-other .input{flex:1;min-width:0}.rv134-why-art{margin:12px auto;max-width:175px}.rv134-why-art img{width:100%;height:auto;object-fit:contain;border-radius:8px}@media(max-width:620px){.rv134-check-other{flex-direction:column;align-items:stretch}}
+
+/* v1.34.2: one actionable, persistent save warning; no stacked repeated alerts. */
+#storage-warning{position:fixed;z-index:3000;bottom:calc(76px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(94vw,530px);background:#44212b;color:#fff;border:1px solid #dc7188;border-radius:14px;box-shadow:0 14px 38px #0009;padding:13px 16px;display:flex;flex-direction:column;gap:7px;line-height:1.4}
+#storage-warning[hidden]{display:none!important}
+#storage-warning .storage-warning-reason{font-size:12px;color:#ffd8df;overflow-wrap:anywhere}
+#storage-warning .row{margin-top:5px}
+@media(min-width:860px){#storage-warning{bottom:20px}}

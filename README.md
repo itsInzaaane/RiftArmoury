@@ -1,10 +1,41 @@
-# RiftArmoury v1.34 — Complete Intelligent Deck Workshop + Homepage Artwork Manager
+# RiftArmoury v1.34.2 — Storage Quota & Repeated Warning Repair (Full App)
 
-This is a **complete update** for the personal, locally stored RiftArmoury Riftbound collection application. It builds on v1.33.4 and includes the original scanner, inventory, exact-printing artwork, deck builder and allocation prompts, Rules Library, ban-list, automatic printed-cost resource curves, card preview, 27-role editor, and Android Back navigation.
+This is a **complete app update** for the personal, locally stored RiftArmoury Riftbound collection application. It builds on v1.33.4 and includes the original scanner, inventory, exact-printing artwork, deck builder and allocation prompts, Rules Library, ban-list, automatic printed-cost resource curves, card preview, 27-role editor, and Android Back navigation.
 
 **Important:** Create a JSON backup from your current installation before upgrading. This package retains the `riftvault-local-v1` inventory storage key and the existing blue theme, logo and icon files. Your data remains in your installed browser's local storage; changing the site origin or browser can require restoring your JSON backup. Updating files does not upload your collection to GitHub.
 
-## Highlights in v1.34
+## Critical v1.34.2 fix — full storage and repeated toast alerts
+
+The v1.34 screenshot showing many copies of **“Unable to save locally”** comes from the app repeatedly attempting to write its entire collection to `localStorage` after a write fails. The v1.34 homepage crop editor also tried a full save on **every slider input**, generating a stack of toasts. An important trigger can be browser storage quota: public card catalogue, ability/role data, printed costs and price caches occupied space needed for irreplaceable collection data. The exact device-specific quota cause cannot be determined from a screenshot alone.
+
+**Changes in v1.34.2:**
+
+- **Public card-data caches move to IndexedDB**, separate from the small, critical `riftvault-local-v1` localStorage collection. Existing cached records are copied and read back before their old localStorage copies are removed. If IndexedDB is unavailable, the app can evict only *re-downloadable* public caches when a collection write hits quota.
+- **No rapid autosave on every crop-slider movement:** positions and live previews update immediately; persistence is debounced to 500 ms after activity, or flushed on pointer release, selecting a different artwork, switching layout, or pressing **Save artwork settings**.
+- **Never say homepage art was saved if the write failed.** The artwork manager stays open and keeps the values visible for a retry.
+- **No more overlapping error-toast avalanche:** duplicate messages are suppressed, and only one persistent save-failure banner remains with **Export JSON now** and **Retry save** controls. This banner cannot be dismissed by an ordinary toast timeout; it disappears after a verified successful write.
+- **Fewer collection writes on bulk deck assignment:** automatic assignment and the deck import assignment prompt commit their allocation batch together rather than writing one full collection for each copy.
+- Existing deck/autosave verification, manual **Save Deck** button, no-allocation generation and backwards-compatible data key are retained from the v1.34.1 working changes.
+- Bumped JavaScript/CSS URL versions and offline service-worker shell from v1.34.1 to **v1.34.2** to avoid stale installed files.
+
+**Before updating:** While your current installation still opens, use **Settings & Backup → Download JSON** (or the ↧ button). Keep this backup outside the browser. **Do not clear site data or uninstall the PWA**; either could erase local inventories and snapshots. Updating the repository is safe only for the **same GitHub Pages URL/origin**. Test the update by creating a deck, adding one card requirement, pressing Save Deck, refreshing and inspecting the same deck; then choose an artwork, crop it, save and refresh.
+
+**Scope of verification:** Older feature regression tests and new Chromium offline fixture tests passed. The new tests simulate a full 5 MiB localStorage store, reconstruct the app from persisted JSON for a reload test, test artwork saving, then inject an unrecoverable storage error and check that warnings do not pile up. This environment blocked direct navigation to a local test server, so a real on-device Android/PWA refresh and actual remote feed connectivity were **not** independently verified. If a collection is itself larger than the available localStorage quota even after public cache eviction, v1.34.2 will still warn and require exporting JSON; it does not silently delete any saved user data.
+
+## Deck Save & Persistence Repair retained from v1.34.1
+
+- **My Decks → Open Deck → Save Deck** is now available in addition to automatic saving when you add, edit, assign or unassign cards.
+- Every collection/deck save is verified by reading back the exact stored payload. The app only reports a successful save after verification; the Deck Manager shows a persistent **Unsaved changes** warning if a save fails.
+- If the browser refuses a save due to a storage-quota error, RiftArmoury retries after deleting *re-downloadable* card/price metadata caches. It never removes your inventory, deck data, snapshots, or personal overrides to free space.
+- Failed saves show a red warning and request confirmation if you try to close or refresh the page while edits are unsaved. Export a current JSON backup before leaving that page.
+- Generated deck proposals remain in same-tab session storage until successfully saved; the Save as new decklist action verifies persistence.
+- The PWA shell cache and script URLs are updated to v1.34.2 so new deploys no longer reuse the v1.34.0 / v1.34.1 page scripts.
+
+**This patch cannot recreate a deck that was already lost before it was saved.** Check existing JSON backups or automatic snapshots. User data stays in the same `riftvault-local-v1` storage key; this release does not upload data to GitHub or synchronise devices.
+
+**How to test after upgrading:** open My Decks, create a deck, add a test card, press Save Deck and confirm the success notice. Refresh the site and check the deck and card remain. If any save fails, do not refresh; download a JSON backup before troubleshooting browser storage.
+
+## Highlights retained from v1.34
 
 ### Create Intelligent Deck
 
@@ -40,7 +71,7 @@ The original images are never edited. Crops, selections, and deck metadata are i
 
 1. In the app version containing your inventory, open **Settings & Backup → Download JSON**. Save the file somewhere outside the browser (e.g. Downloads or cloud drive).
 2. Extract this entire ZIP archive. In the existing GitHub Pages repository, upload **all extracted files** to the folder that currently contains `index.html`, replacing existing files. Keep the new `features-v134.js` and `features-v134.css` alongside the older files.
-3. Commit, check that GitHub Pages has completed deployment, and close/reopen the installed app or refresh its page. The new `riftvault-shell-v1.34.0` service-worker cache includes the new scripts and styles.
+3. Commit, check that GitHub Pages has completed deployment, and close/reopen the installed app or refresh its page. The new `riftvault-shell-v1.34.2` service-worker cache includes the new scripts and styles.
 4. Verify inventory and deck counts match your backup. Open **Deck Workshop** to try the three modes and **Home → Customise artwork** to set artwork and crop. If your installed app shows old content, close it fully, reopen, and confirm the site has deployed the latest files.
 5. Use existing **Settings & Backup → Restore JSON** only if your prior inventory is absent in the new browser/site context; don't restore unnecessarily into an already-populated app.
 
@@ -54,6 +85,14 @@ The original images are never edited. Crops, selections, and deck metadata are i
 - The artwork crop preview uses a corresponding mobile/desktop banner aspect ratio. Actual visible framing can vary slightly on unusual screen sizes.
 - Existing stored card and deck data are private to the browser context. GitHub Pages hosting does not sync your inventory between devices.
 - This unofficial, non-commercial fan tool is not endorsed or sponsored by Riot Games. Card images and card text remain © Riot Games and are subject to the applicable fan-content and digital-tool policies.
+
+## Pre-ZIP debugging and regression checklist (repeat for future releases)
+
+1. Run JavaScript parse checks: `node --check` against every shipped `.js` file.
+2. Run the included older tests for exact Rune artwork, card scanner/manual entry, banned-card parsing, deck allocation, Android navigation, 27-role editing, cost curves, generated decks, online TXT attribution and artwork crop editing.
+3. Run `python tests/test_v1342_storage_regression.py`: simulate full localStorage, verify deck and card persistence through reconstructed reload, exercise the artwork crop sliders, deliberately fail all writes, check for a **single visible warning** and **no false success**, retry, and recheck retained data.
+4. Validate the built `index.html` references correspond to files actually in the ZIP; validate PWA shell and icons are retained; run ZIP integrity verification.
+5. On a deployed test installation, separately check a real Android PWA refresh, camera permission and remote feed connectivity. The sandbox fixture tests cannot substitute for these on-device checks.
 
 ## Tests
 

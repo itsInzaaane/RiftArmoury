@@ -22,6 +22,13 @@
    deckId:'',goal:'overall',maxChanges:3,locks:new Set(),exclusions:new Set(),required:new Map(),draft:null,
    source:'',creator:'',sourceUrl:'',reference:'',referenceDraft:null,loadedRef:null,
    artQuery:'',selectedArtId:'',cropMode:'mobile',status:'',changes:[],compare:null};
+ const PENDING_DRAFT_KEY='riftarmoury-pending-deck-v1341';
+ function rememberDraft(){try{if(workshop.draft?.entries?.length)sessionStorage.setItem(PENDING_DRAFT_KEY,JSON.stringify(workshop.draft));else sessionStorage.removeItem(PENDING_DRAFT_KEY);}catch(e){console.warn('Temporary deck draft could not be cached',e);}}
+ try{const pending=JSON.parse(sessionStorage.getItem(PENDING_DRAFT_KEY)||'null');
+  if(pending&&Array.isArray(pending.entries)&&pending.entries.length&&pending.entries.every(e=>e?.name&&e?.section)){
+   workshop.draft=pending;workshop.mode='build';
+  }
+ }catch(e){console.warn('No restorable deck draft available',e);}
  let groupCache=[],groupCacheMap=new Map(),groupCacheKey='';
  function cachedGroups(){const stamp=catalog.length+'|'+Object.keys(state.printings||{}).length;
   if(stamp!==groupCacheKey){groupCache=getNamesForSearch().filter(g=>g.defaultPrint&&g.name);groupCacheMap=new Map(groupCache.map(g=>[N(g.name),g]));groupCacheKey=stamp;}return groupCache;}
@@ -177,7 +184,7 @@
    <button data-action="rv134-generate" class="btn btn-primary">✦ Generate deck proposal</button><p class="muted micro">No Bulk inventory is consulted or changed. Some Legends cannot produce a verified build if the catalogue is incomplete.</p></div>
    ${workshop.draft?draftView(workshop.draft):''}`;
  }
- function draftView(deck){return `<section class="rv134-result"><div class="row-between wrap"><h3>${S(deck.name)}</h3><button data-action="rv134-save" class="btn btn-primary">Save as new decklist</button></div>${summary(deck,workshop.style)}<div class="rv134-cards">${deckContents(deck,false,true)}</div><div class="rv134-check-other"><input id="rv134-why-not-name" class="input" list="rv134-names" placeholder="Why not this card? Enter card name"><button class="btn btn-ghost" data-action="rv134-why-not">Why not?</button></div><p class="muted small">Why these cards? Select a card to preview it; recommendations prefer detected strategic roles, resource fit, and known printed abilities. Final legality is checked independently, including unresolved metadata.</p></section>`;}
+ function draftView(deck){return `<section class="rv134-result"><div class="row-between wrap"><h3>${S(deck.name)}</h3><button data-action="rv134-save" class="btn btn-primary">Save as new decklist</button><small class="muted micro">Unsaved proposal · Save and verify before closing or refreshing</small></div>${summary(deck,workshop.style)}<div class="rv134-cards">${deckContents(deck,false,true)}</div><div class="rv134-check-other"><input id="rv134-why-not-name" class="input" list="rv134-names" placeholder="Why not this card? Enter card name"><button class="btn btn-ghost" data-action="rv134-why-not">Why not?</button></div><p class="muted small">Why these cards? Select a card to preview it; recommendations prefer detected strategic roles, resource fit, and known printed abilities. Final legality is checked independently, including unresolved metadata.</p></section>`;}
  function selectableDeck(){return state.decks.find(d=>d.id===workshop.deckId)||state.decks[0]||null;}
  function deckSelect(){const d=selectableDeck();if(d)workshop.deckId=d.id;return `<label class="form-field"><span>Deck to analyse</span><select class="select rv134-full" id="rv134-deck">${state.decks.map(x=>`<option value="${S(x.id)}" ${x.id===d?.id?'selected':''}>${S(x.name)}</option>`).join('')}</select></label>`;}
  function doctorSuggestions(deck){
@@ -256,13 +263,34 @@
    workshop.referenceDraft=temp;workshop.goal=prevGoal;workshop.deckId=prevDeck;workshop.maxChanges=prevMax;
  }
  function ensureSafeUrl(str){if(!str)return '';try{const u=new URL(str);if(u.protocol!=='https:')throw Error();return u.href.slice(0,600);}catch(e){throw Error('Source URL must be a valid HTTPS link.');}}
- function saveDraft(deck,reference=null){if(!deck||!deck.entries.length){toast('Nothing to save.',true);return;}
-   const fresh=createDeck(deck.name+' ('+new Date().toISOString().slice(0,10)+')',deck.entries.map(e=>({section:e.section,name:e.name,required:e.required,code:e.code||''})));
-   fresh.allocations={};
-   fresh.riftArmoury134={savedAt:new Date().toISOString(),mode:reference?'adapted':'generated',
-     strategy:workshop.style,reference:reference?{source:reference.source,creator:reference.creator,url:reference.url,importedAt:reference.importedAt,title:reference.title,original:reference.entries.map(x=>({section:x.section,name:x.name,required:x.required,code:x.code||''}))}:null,
-     rulesBanEffective:officialState.banEffective,roleSource:RA?.status()?.source||'Unavailable'};
-   save();toast('Saved decklist only. No physical cards were allocated.');workshop.deckId=fresh.id;workshop.mode='doctor';workshop.draft=null;workshop.compare=null;render();
+ function saveDraft(deck,reference=null){
+   if(!deck||!deck.entries.length){toast('Nothing to save.',true);return;}
+   // Build the complete deck entry before a single durable save. A previous
+   // version showed success even when localStorage rejected the write.
+   const name=deck.name+' ('+new Date().toISOString().slice(0,10)+')';
+   const fresh={id:uid(),name,createdAt:new Date().toISOString(),
+    entries:deck.entries.map(e=>({...e,id:uid(),code:e.code||''})),allocations:{},
+    riftArmoury134:{savedAt:new Date().toISOString(),mode:reference?'adapted':'generated',
+     strategy:workshop.style,reference:reference?{source:reference.source,creator:reference.creator,url:reference.url,
+      importedAt:reference.importedAt,title:reference.title,
+      original:reference.entries.map(x=>({section:x.section,name:x.name,required:x.required,code:x.code||''}))}:null,
+     rulesBanEffective:officialState.banEffective,roleSource:RA?.status()?.source||'Unavailable'}};
+   state.decks.push(fresh);
+   logActivity('Created deck: '+fresh.name,null,'deck');
+   const persisted=save();
+   if(!persisted){
+    state.decks=state.decks.filter(d=>d.id!==fresh.id);
+    state.activity=state.activity.filter(a=>a.message!=='Created deck: '+fresh.name);
+    toast('Deck was NOT saved. Leave this screen open; free storage or export a JSON backup before trying again.',true);
+    return;
+   }
+   // Verify that the deck ID was committed to persistent state.
+   let verified=false;
+   try{verified=JSON.parse(localStorage.getItem(DATA_KEY)||'{}').decks?.some(d=>d.id===fresh.id)===true;}catch(e){}
+   if(!verified){toast('Could not verify the saved deck. Do not refresh; export your JSON backup.',true);return;}
+   if(deck===workshop.draft){workshop.draft=null;rememberDraft();}
+   toast('Decklist saved and verified. No physical cards were allocated.');
+   workshop.deckId=fresh.id;workshop.mode='doctor';workshop.compare=null;render();
  }
  function runDoctor(){const deck=selectableDeck();if(!deck)return;
    const choices=doctorSuggestions(deck).map(x=>({...x,accepted:true}));workshop.compare={changes:choices,original:deck.entries.map(x=>C(x)),proposal:null};updateProposal();
@@ -320,7 +348,10 @@
    <div class="row wrap"><button class="btn btn-primary" data-action="rv134-art-save">Save artwork settings</button><button class="btn btn-ghost" data-action="rv134-art-default">Restore default rotation</button><button class="btn btn-ghost" data-action="rv134-art-close">Back to Home</button></div></div>`;
  }
  function showArtworkManager(){ui.modal=null;if(ui.tab!=='artwork')setTab('artwork');else render();}
- function persistCrop(){if(!workshop.selectedArtId)return;const obj=prefs(),c=currentCrop(workshop.selectedArtId);obj.crops[workshop.selectedArtId]||(obj.crops[workshop.selectedArtId]={});obj.crops[workshop.selectedArtId][workshop.cropMode]=c;save();}
+ let cropSaveTimer=null;
+ function queueCropSave(){clearTimeout(cropSaveTimer);cropSaveTimer=setTimeout(()=>{cropSaveTimer=null;save();},500);}
+ function flushCropSave(){if(cropSaveTimer){clearTimeout(cropSaveTimer);cropSaveTimer=null;}return save();}
+ function persistCrop(){if(!workshop.selectedArtId)return;const obj=prefs(),c=currentCrop(workshop.selectedArtId);obj.crops[workshop.selectedArtId]||(obj.crops[workshop.selectedArtId]={});obj.crops[workshop.selectedArtId][workshop.cropMode]=c;queueCropSave();}
  function updateCrop(){const card=getMeta(workshop.selectedArtId),c=currentCrop(workshop.selectedArtId);const frame=document.getElementById('rv134-crop-frame');const full=document.getElementById('rv134-full');const live=document.getElementById('rv134-live-image');
    if(!card||!frame||!full)return;
    const W=workshop.cropMode==='mobile'?350:720,H=workshop.cropMode==='mobile'?245:250;
@@ -341,10 +372,10 @@
    c.y=Math.round(Math.min(100,Math.max(0,pointerStart.y+(e.clientY-pointerStart.startY)*100/height)));
    const stored=prefs().crops[workshop.selectedArtId]||(prefs().crops[workshop.selectedArtId]={});stored[workshop.cropMode]=c;
    for(const key of ['x','y']){const el=document.getElementById('rv134-crop-'+key);if(el)el.value=c[key];}updateCrop();},true);
- document.addEventListener('pointerup',()=>{if(pointerStart){pointerStart=null;save();}},true);
+ document.addEventListener('pointerup',()=>{if(pointerStart){pointerStart=null;flushCropSave();}},true);
  document.addEventListener('input',e=>{
    if(e.target.id==='rv134-art-search'){workshop.artQuery=e.target.value;const caret=e.target.selectionStart;showArtworkManager();const input=document.getElementById('rv134-art-search');input?.focus();input?.setSelectionRange(caret,caret);return;}
-   const k=e.target.id?.match(/^rv134-crop-(x|y|zoom)$/)?.[1];if(k){const o=prefs(),id=workshop.selectedArtId;const c=currentCrop(id);c[k]=Number(e.target.value);o.crops[id]||(o.crops[id]={});o.crops[id][workshop.cropMode]=c;updateCrop();save();}
+   const k=e.target.id?.match(/^rv134-crop-(x|y|zoom)$/)?.[1];if(k){const o=prefs(),id=workshop.selectedArtId;const c=currentCrop(id);c[k]=Number(e.target.value);o.crops[id]||(o.crops[id]={});o.crops[id][workshop.cropMode]=c;updateCrop();queueCropSave();}
  },true);
  document.addEventListener('change',e=>{
    if(e.target.id==='rv134-import-file'){
@@ -357,21 +388,21 @@
    e.preventDefault();e.stopImmediatePropagation();const a=btn.dataset.action;
    try{
      if(a==='rv134-mode'){captureInputs();workshop.mode=btn.dataset.mode||'home';workshop.compare=null;render();return;}
-     if(a==='rv134-generate'){captureInputs();workshop.draft=buildDeck(workshop.legend,workshop.style,workshop.focus,workshop.variant);render();return;}
+     if(a==='rv134-generate'){captureInputs();workshop.draft=buildDeck(workshop.legend,workshop.style,workshop.focus,workshop.variant);rememberDraft();render();return;}
      if(a==='rv134-save'){saveDraft(workshop.draft);return;}
      if(a==='rv134-add-required'){
        const n=N(document.getElementById('rv134-require-card')?.value),qty=Number(document.getElementById('rv134-require-qty')?.value);
        const g=cardGroup(n);if(!g||!['unit','spell','gear','champion unit'].includes(N(g.defaultPrint.type)))throw Error('Select a known main-deck card.');
        if(!Number.isInteger(qty)||qty<1||qty>3)throw Error('Choose 1 to 3 copies.');
        if(workshop.exclusions.has(n))throw Error('This card is currently excluded.');
-       workshop.required.set(n,qty);workshop.draft=null;render();return;
+       workshop.required.set(n,qty);workshop.draft=null;rememberDraft();render();return;
      }
      if(a==='rv134-add-exclusion'){
        const n=N(document.getElementById('rv134-exclude-card')?.value);if(!cardGroup(n))throw Error('Select a known card.');
        if(workshop.required.has(n))throw Error('Remove the required-card constraint first.');
-       workshop.exclusions.add(n);workshop.draft=null;render();return;
+       workshop.exclusions.add(n);workshop.draft=null;rememberDraft();render();return;
      }
-     if(a==='rv134-clear-constraints'){workshop.exclusions.clear();workshop.required.clear();workshop.draft=null;render();return;}
+     if(a==='rv134-clear-constraints'){workshop.exclusions.clear();workshop.required.clear();workshop.draft=null;rememberDraft();render();return;}
      if(a==='rv134-why'){showModal('rv134-why',{name:btn.dataset.name,from:'selected'});return;}
      if(a==='rv134-why-not'){const name=document.getElementById('rv134-why-not-name')?.value;
        if(!name||!cardGroup(name))throw Error('Enter a card name from the catalogue.');
@@ -392,19 +423,19 @@
      if(a==='rv134-adapt'){runAdapt();render();return;}
      if(a==='rv134-save-adapted'){saveDraft(workshop.referenceDraft,workshop.loadedRef);return;}
      if(a==='rv134-art-manager'){showArtworkManager();return;}
-     if(a==='rv134-art-select'){workshop.selectedArtId=btn.dataset.id;showArtworkManager();return;}
+     if(a==='rv134-art-select'){if(cropSaveTimer&&!flushCropSave())return;workshop.selectedArtId=btn.dataset.id;showArtworkManager();return;}
      if(a==='rv134-art-toggle'){const id=btn.dataset.id,p=prefs();if(!Array.isArray(p.ids))p.ids=[];
        if(p.ids.includes(id)){p.ids=p.ids.filter(x=>x!==id);if(workshop.selectedArtId===id)workshop.selectedArtId=p.ids[0]||'';}
        else{p.ids.push(id);workshop.selectedArtId=id;}
-       nextHeroArt(true);save();showArtworkManager();return;}
-     if(a==='rv134-crop-mode'){workshop.cropMode=btn.dataset.mode==='desktop'?'desktop':'mobile';showArtworkManager();return;}
-     if(a==='rv134-art-save'){save();setTab('overview');toast('Homepage artwork saved.');return;}
-     if(a==='rv134-art-default'){if(!confirm('Restore automatic homepage rotation? Your saved crops will remain available.'))return;prefs().ids=[];workshop.selectedArtId='';nextHeroArt(true);save();showArtworkManager();return;}
-     if(a==='rv134-art-reset-crop'){const id=workshop.selectedArtId;if(id){prefs().crops[id]||(prefs().crops[id]={});delete prefs().crops[id][workshop.cropMode];save();showArtworkManager();}return;}
-     if(a==='rv134-art-close'){setTab('overview');return;}
+       nextHeroArt(true);if(!flushCropSave())return;showArtworkManager();return;}
+     if(a==='rv134-crop-mode'){if(cropSaveTimer&&!flushCropSave())return;workshop.cropMode=btn.dataset.mode==='desktop'?'desktop':'mobile';showArtworkManager();return;}
+     if(a==='rv134-art-save'){if(!flushCropSave())return;setTab('overview');toast('Homepage artwork saved and verified.');return;}
+     if(a==='rv134-art-default'){if(!confirm('Restore automatic homepage rotation? Your saved crops will remain available.'))return;prefs().ids=[];workshop.selectedArtId='';nextHeroArt(true);if(!flushCropSave())return;showArtworkManager();return;}
+     if(a==='rv134-art-reset-crop'){const id=workshop.selectedArtId;if(id){prefs().crops[id]||(prefs().crops[id]={});delete prefs().crops[id][workshop.cropMode];if(!flushCropSave())return;showArtworkManager();}return;}
+     if(a==='rv134-art-close'){if(cropSaveTimer&&!flushCropSave())return;setTab('overview');return;}
    }catch(err){console.warn('RiftArmoury 1.34 action failed',err);toast(err.message||'Action could not be completed.',true);}
  },true);
  document.addEventListener('change',e=>{if(e.target.dataset.lock){const k=N(e.target.dataset.lock);if(e.target.checked)workshop.locks.add(k);else workshop.locks.delete(k);}if(e.target.dataset.change&&workshop.compare){const n=Number(e.target.dataset.change);if(workshop.compare.changes[n])workshop.compare.changes[n].accepted=e.target.checked;}},true);
  // Keep a small, testable public API for future features; no private token or external AI calls.
- window.RiftArmoury134={version:'1.34',buildDeck,assess,weighted,roles:extRoles,doctorSuggestions,applySuggestedSwap,updateProposal,workshop,prefs,runAdapt};
+ window.RiftArmoury134={version:'1.34.2',buildDeck,assess,weighted,roles:extRoles,doctorSuggestions,applySuggestedSwap,updateProposal,workshop,prefs,runAdapt};
 })();

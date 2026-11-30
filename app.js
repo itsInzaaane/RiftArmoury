@@ -206,9 +206,74 @@ function keyFor(cardId,finish){return String(cardId)+'~~'+(finish||'Normal');}
 function unpackKey(key){const pos=key.lastIndexOf('~~');return pos<0?{id:key,finish:'Normal'}:{id:key.slice(0,pos),finish:key.slice(pos+2)};}
 function blankState(){return {version:1,stock:{},printings:{},decks:[],activity:[],extraLocations:{},locationNames:[],manualWishlist:{},artworkOverrides:{}};}
 function loadState(){try{let raw=JSON.parse(localStorage.getItem(DATA_KEY));if(!raw||!raw.stock||!Array.isArray(raw.decks)||!raw.printings)return blankState();return {...blankState(),...raw,activity:Array.isArray(raw.activity)?raw.activity:[],extraLocations:raw.extraLocations&&typeof raw.extraLocations==='object'?raw.extraLocations:{},locationNames:Array.isArray(raw.locationNames)?raw.locationNames:[],manualWishlist:raw.manualWishlist&&typeof raw.manualWishlist==='object'?raw.manualWishlist:{},artworkOverrides:raw.artworkOverrides&&typeof raw.artworkOverrides==='object'&&!Array.isArray(raw.artworkOverrides)?raw.artworkOverrides:{}};}catch(e){return blankState();}}
-function save(){try{localStorage.setItem(DATA_KEY,JSON.stringify(state));return true;}catch(e){toast('Unable to save locally. Export your JSON backup and check browser storage.',true);return false;}}
+// All inventory and deck writes share the same verified persistence path.
+// A write failure leaves the edited state in memory and warns before page exit.
+let lastSaveOk=true;
+let lastSaveAt=null;
+let lastSaveError='';
+function save(){
+ let payload;
+ let failure;
+ try{
+  payload=JSON.stringify(state);
+  if(typeof payload!=='string')throw new Error('Collection serialization failed');
+  localStorage.setItem(DATA_KEY,payload);
+  if(localStorage.getItem(DATA_KEY)!==payload)throw new Error('Browser storage verification failed');
+  lastSaveOk=true;lastSaveAt=new Date().toISOString();lastSaveError='';storageBanner(false);
+  return true;
+ }catch(e){failure=e;}
+ // A full browser quota can often be freed by removing only *re-downloadable*
+ // metadata caches. Never delete inventory, backups, roles, or user settings.
+ const quota= failure?.name==='QuotaExceededError'||failure?.code===22||failure?.code===1014;
+ if(quota&&payload){
+  const replaceable=[CARD_CACHE_KEY,RUNE_CATALOG_KEY,RH_CATALOG_KEY,PRICE_CACHE_KEY,
+   'riftarmoury-role-text-v1334','riftarmoury-auto-costs-v1331'];
+  const existing=[];
+  for(const key of replaceable){
+   try{const size=(localStorage.getItem(key)||'').length;if(size)existing.push({key,size});}catch(e){break;}
+  }
+  existing.sort((a,b)=>b.size-a.size);
+  for(const item of existing){
+   try{
+    localStorage.removeItem(item.key);
+    localStorage.setItem(DATA_KEY,payload);
+    if(localStorage.getItem(DATA_KEY)===payload){
+     lastSaveOk=true;lastSaveAt=new Date().toISOString();lastSaveError='';storageBanner(false);
+     toast('Storage was nearly full. Reloadable card caches were cleared to save your changes.');
+     return true;
+    }
+   }catch(e){if(!(e?.name==='QuotaExceededError'||e?.code===22||e?.code===1014)){failure=e;break;}}
+  }
+ }
+ const alreadyFailed=!lastSaveOk;
+ lastSaveOk=false;
+ lastSaveError=String(failure?.message||failure||'Unavailable');
+ console.warn('RiftArmoury: browser persistence failed:',failure);
+ storageBanner(true);
+ if(!alreadyFailed)toast('Saving failed. Do not refresh. Use Export JSON in the red warning to protect your data.',true);
+ return false;
+}
+window.addEventListener('beforeunload',function(event){
+ if(!lastSaveOk){event.preventDefault();event.returnValue='';}
+});
 function logActivity(message,key=null,kind='change'){state.activity.unshift({id:uid(),message,key,kind,at:new Date().toISOString()});state.activity=state.activity.slice(0,500);}
-function toast(message,error=false){const root=document.getElementById('toast-container');const el=document.createElement('div');el.className='toast'+(error?' error':'');el.textContent=message;root.appendChild(el);setTimeout(()=>el.remove(),4200);}
+function toast(message,error=false){
+ const root=document.getElementById('toast-container');if(!root)return;
+ const label=String(message);
+ // Do not contradict a verified save failure with a generic success toast.
+ if(!error&&!lastSaveOk&&/\b(saved|updated|assigned|added|imported|created|returned|moved|swapped|deleted|removed)\b/i.test(label))return;
+ // Identical events from drag/slider/auto-save must never fill the phone screen.
+ if([...root.children].some(el=>el.textContent===label))return;
+ while(root.children.length>=2)root.firstElementChild.remove();
+ const el=document.createElement('div');el.className='toast'+(error?' error':'');el.textContent=label;
+ root.appendChild(el);setTimeout(()=>el.remove(),4200);
+}
+function storageBanner(failed){
+ const banner=document.getElementById('storage-warning');if(!banner)return;
+ banner.hidden=!failed;
+ if(failed)banner.querySelector('.storage-warning-reason').textContent='Browser storage rejected this change ('+(lastSaveError||'unknown error')+'). Export JSON before refreshing.';
+}
+
 // Legends have a champion name AND a title. Riot's gallery dataset sometimes
 // contains only the title (e.g. "Chem-Baroness"), while the card's full name is
 // "Renata Glasc, Chem-Baroness". Keep the collector code / printing id unchanged.
@@ -567,7 +632,7 @@ async function loadCatalogue(){try{
   oldByCode.add(key);catalog.push(p);
  }
  catalogReady=true;loadedAt=new Date();
- try{localStorage.setItem(CARD_CACHE_KEY,JSON.stringify(catalog));}catch(e){}
+ window.RiftArmouryPublicCache?.putSoon(CARD_CACHE_KEY,JSON.stringify(catalog));
  rebuildIndexes();render();
 }catch(e){console.warn('Older gallery catalogue unavailable; keeping current printings:',e);rebuildIndexes();render();}}
 
@@ -649,7 +714,7 @@ function integrateRiftHuntCatalogue(raw,{cache=true}={}){
  catalog=mergeRunePrintings(catalog,fresh);
  cachedRunes=catalog.filter(c=>c.type==='Rune');
  catalogReady=true;loadedAt=new Date();
- if(cache){try{localStorage.setItem(RH_CATALOG_KEY,JSON.stringify(fresh));}catch(e){console.warn('Full catalogue cache unavailable:',e);}}
+ if(cache)window.RiftArmouryPublicCache?.putSoon(RH_CATALOG_KEY,JSON.stringify(fresh));
  rebuildIndexes();migrateAltArtNonfoilRecords();render();
  return {total:fresh.length,radiance:rad.length};
 }
@@ -809,8 +874,8 @@ async function loadPrices(force=false){
   priceState.checkedAt=new Date().toISOString();
   priceState.status='ready';priceState.cached=false;priceState.error='';
   indexPrices();
-  try{localStorage.setItem(PRICE_CACHE_KEY,JSON.stringify({entries:rows,
-     fetchedAt:priceState.fetchedAt,checkedAt:priceState.checkedAt}));}catch(e){console.warn('Price cache could not be saved',e);}
+  window.RiftArmouryPublicCache?.putSoon(PRICE_CACHE_KEY,JSON.stringify({entries:rows,
+     fetchedAt:priceState.fetchedAt,checkedAt:priceState.checkedAt}));
   render();if(force)toast('TCGplayer market estimates refreshed from RiftHunt.');
  }catch(e){
   priceState.error=String(e?.message||e);
@@ -833,9 +898,9 @@ for(const {card} of ownedEntries()){const k=normalizeName(card.name);if(!grouped
 function canonicalSection(raw){const s=normalizeName(raw).replace(/[^a-z]/g,'');if(s==='legend'||s==='legends')return 'Legend';if(['champion','chosenchampion','champions'].includes(s))return 'Champion';if(['main','maindeck','deck'].includes(s))return 'MainDeck';if(['battlefield','battlefields'].includes(s))return 'Battlefields';if(['rune','runes','runedeck'].includes(s))return 'Runes';if(['sideboard','side'].includes(s))return 'Sideboard';return null;}
 function parseDeckText(txt){const entries=[];const errors=[];let section=null;let suggestedName='';const lines=String(txt||'').replace(/^\uFEFF/,'').replace(/\r/g,'').split('\n');for(let i=0;i<lines.length;i++){const line=lines[i].trim();if(!line||line.startsWith('#')||line.startsWith('//'))continue;const heading=line.match(/^([A-Za-z][A-Za-z\s_-]*?)(?:\s*\(\d+\))?\s*:?$/);const sect=heading&&canonicalSection(heading[1]);if(sect){section=sect;continue;}const match=line.match(/^(\d+)\s*x?\s+(.+)$/i)||line.match(/^(\d+)x\s*(.+)$/i);if(!match){if(!section&&!suggestedName&&!/\d/.test(line)){suggestedName=line;continue;}errors.push(`Line ${i+1}: ${line}`);continue;}if(!section){errors.push(`Line ${i+1}: place this card under a section`);continue;}const required=Number(match[1]);if(!Number.isInteger(required)||required<1||required>500){errors.push(`Line ${i+1}: invalid quantity`);continue;}let name=match[2].trim();let code='';let cm=name.match(/\s*\(([A-Z]{2,5}[\s-]?(?:SP\d{1,2}|[RTS]?\d{1,3}[a-z]?)(?:\s*\/\s*\d{2,3})?)\)\s*$/i);if(cm){code=cm[1];name=name.slice(0,cm.index).trim();}if(!name){errors.push(`Line ${i+1}: missing card name`);continue;}const existing=entries.find(e=>e.section===section&&normalizeName(e.name)===normalizeName(name)&&normalizedCode(e.code)===normalizedCode(code));if(existing)existing.required+=required;else entries.push({id:uid(),section,name,code,required});}return {entries,errors,suggestedName,total:entries.reduce((s,e)=>s+e.required,0)};}
 function createDeck(name,entries=[]){const deck={id:uid(),name:String(name||'Untitled deck').trim()||'Untitled deck',createdAt:new Date().toISOString(),entries:entries.map(e=>({...e,id:uid()})),allocations:{}};state.decks.push(deck);logActivity('Created deck: '+deck.name,null,'deck');save();return deck;}
-function assignOne(deck,entry,preferredKey=null){if(!deck||!entry||!state.decks.some(d=>d.id===deck.id)||!deck.entries.some(e=>e.id===entry.id))return false;const remaining=entry.required-entryAssigned(deck,entry);if(remaining<=0)return false;const possible=ownedKeysByName(entry.name,entry.code,entry.section).filter(k=>bulkQty(k)>0);if(preferredKey && possible.includes(preferredKey))possible.unshift(possible.splice(possible.indexOf(preferredKey),1)[0]);const key=possible[0];if(!key)return false;if(!deck.allocations[entry.id])deck.allocations[entry.id]={};deck.allocations[entry.id][key]=(deck.allocations[entry.id][key]||0)+1;save();return true;}
+function assignOne(deck,entry,preferredKey=null,persist=true){if(!deck||!entry||!state.decks.some(d=>d.id===deck.id)||!deck.entries.some(e=>e.id===entry.id))return false;const remaining=entry.required-entryAssigned(deck,entry);if(remaining<=0)return false;const possible=ownedKeysByName(entry.name,entry.code,entry.section).filter(k=>bulkQty(k)>0);if(preferredKey && possible.includes(preferredKey))possible.unshift(possible.splice(possible.indexOf(preferredKey),1)[0]);const key=possible[0];if(!key)return false;if(!deck.allocations[entry.id])deck.allocations[entry.id]={};deck.allocations[entry.id][key]=(deck.allocations[entry.id][key]||0)+1;save();return true;}
 function unassignOne(deck,entry){const entries=Object.entries(deck.allocations[entry.id]||{}).filter(([,n])=>n>0);if(!entries.length)return false;const key=entries[entries.length-1][0];deck.allocations[entry.id][key]--;if(deck.allocations[entry.id][key]<=0)delete deck.allocations[entry.id][key];save();return true;}
-function autoAssign(deck){let assigned=0;for(const e of deck.entries){while(entryAssigned(deck,e)<e.required){if(!assignOne(deck,e))break;assigned++;}}if(assigned)logActivity(`Assigned ${assigned} available card${assigned===1?'':'s'} to ${deck.name}`,null,'assign');save();return assigned;}
+function autoAssign(deck){let assigned=0;for(const e of deck.entries){while(entryAssigned(deck,e)<e.required){if(!assignOne(deck,e,null,false))break;assigned++;}}if(assigned){logActivity(`Assigned ${assigned} available card${assigned===1?'':'s'} to ${deck.name}`,null,'assign');save();}return assigned;}
 function runeCount(deck,name){return deck.entries.filter(e=>e.section==='Runes'&&normalizeName(e.name)===normalizeName(name)).reduce((n,e)=>n+Math.max(0,Number(e.required)||0),0);}
 function setRuneCounts(deck,counts){
  const values=RUNE_NAMES.map(name=>({name,qty:Number(counts[name])}));
@@ -978,7 +1043,7 @@ function renderDeckDetail(deck){
    return `<tr class="deck-list-row ${statusClass}"><td><div class="deck-entry-head">${deckEntryArt(deck,e)}<div class="deck-entry-text"><strong class="deck-entry-name">${escapeHtml(requirementName(e))}</strong>${banBadge(requirementName(e))}${e.code?` <span class="subtle micro">${escapeHtml(e.code)}</span>`:''}<span class="rv-deck-row-status ${statusClass}">${statusText}</span><span class="rv-deck-location-note"><strong>This deck:</strong> ${count} assigned · <strong>Bulk:</strong> ${available} available · <strong>Other decks:</strong> ${other} <span>(not in Bulk)</span></span>${deckAllocationBreakdown(deck,e)}<button class="btn btn-small btn-ghost" style="padding:3px 0;font-size:10px" data-action="edit-requirement" data-entry="${escapeHtml(e.id)}">Edit requirement</button></div></div></td><td class="qty-col">${e.required}</td><td class="qty-col"><span class="badge ${fullyAssigned?'badge-success':count?'badge-warning':'badge-danger'}">${count}</span></td><td class="qty-col">${available}</td><td class="actions-col"><div class="row" style="justify-content:flex-end;gap:5px"><button class="btn btn-small btn-icon" data-action="unassign" data-entry="${escapeHtml(e.id)}" title="Return one assigned copy to Bulk" ${count<=0?'disabled':''}>−</button><button class="btn btn-small btn-icon btn-green-outline" data-action="assign" data-entry="${escapeHtml(e.id)}" title="Assign one unreserved Bulk copy" ${available<1||count>=e.required?'disabled':''}>＋</button></div>${opts.length>1?`<select class="mini-select" data-variant-entry="${escapeHtml(e.id)}" aria-label="Preferred printing for ${escapeHtml(e.name)}"><option value="">Auto choose</option>${opts.map(k=>{const p=getMeta(unpackKey(k).id);return `<option value="${escapeHtml(k)}">${escapeHtml(p.code)} ${escapeHtml(unpackKey(k).finish)}</option>`}).join('')}</select>`:''}</td></tr>`;
   }).join('')}</tbody></table>`;
  }).join('');
- return `<button class="btn btn-ghost btn-small mb18" data-action="back-to-decks">← All decks</button><div class="deck-head"><div><div class="eyebrow">DECK MANAGER</div><h2>${escapeHtml(deck.name)}</h2><div class="muted small">Created ${escapeHtml(shortDate(deck.createdAt))} · Cards are allocated only from unreserved Bulk.</div></div><div class="row wrap" style="justify-content:flex-end"><button class="btn btn-ghost btn-small" data-action="rename-deck">Rename</button><button class="btn btn-danger btn-small" data-action="delete-deck">Delete</button></div></div>${warn}<div class="stats deck-kpis"><div class="stat-card"><div class="stat-top">REQUIRED</div><div class="stat-value">${stat.need}</div></div><div class="stat-card"><div class="stat-top">IN THIS DECK</div><div class="stat-value">${stat.assigned}</div></div><div class="stat-card"><div class="stat-top">READY IN BULK</div><div class="stat-value">${plan.ready}</div></div><div class="stat-card"><div class="stat-top">STILL MISSING AFTER BULK</div><div class="stat-value">${plan.short}</div></div></div>${runePanel}<div class="row wrap mb18"><button class="btn btn-primary" data-action="auto-assign">✓ Auto-assign available copies</button><button class="btn" data-action="open-add-card">＋ Add required card</button><button class="btn btn-ghost" data-action="open-import-into">↥ Replace requirements via TXT</button><button class="btn btn-ghost" data-action="deck-txt">↧ Export TXT</button></div><div class="info-note mb18"><strong>Location guide:</strong> <b>This deck</b> = already reserved here. <b>Bulk</b> = unreserved physical copies you can assign. <b>Other decks</b> = additional reserved copies that cannot be used here. Red rows are short even after available Bulk, amber rows can be filled from Bulk, green rows are complete. Auto-assign does not borrow from other decks.</div><div class="panel" style="padding:13px 18px">${rows||`<div class="empty"><div class="empty-icon">◇</div><h3>Start building this deck</h3><p>Add cards manually or import a TXT decklist to define what the deck needs.</p><button class="btn btn-primary" data-action="open-add-card">Add a card</button></div>`}</div>${stat.need?`<div class="row-between mt16 wrap"><span class="muted small">${stat.assigned} / ${stat.need} copies assigned to this deck · ${plan.ready} ready in Bulk · ${plan.short} still missing</span><button class="btn btn-ghost btn-small" data-action="return-all">Return all assigned cards to Bulk</button></div>`:''}`;
+ return `<button class="btn btn-ghost btn-small mb18" data-action="back-to-decks">← All decks</button><div class="deck-head"><div><div class="eyebrow">DECK MANAGER</div><h2>${escapeHtml(deck.name)}</h2><div class="muted small">Created ${escapeHtml(shortDate(deck.createdAt))} · Cards are allocated only from unreserved Bulk.</div></div><div class="row wrap" style="justify-content:flex-end"><button class="btn btn-primary btn-small" data-action="save-deck">Save Deck</button><button class="btn btn-ghost btn-small" data-action="rename-deck">Rename</button><button class="btn btn-danger btn-small" data-action="delete-deck">Delete</button></div></div><div class="info-note mb18" role="status" id="deck-save-status"><strong>${lastSaveOk?'✓ Automatic saving enabled':'⚠ Unsaved changes'}</strong> · ${lastSaveOk?'Deck changes are saved in this browser. Use Save Deck to verify before refreshing.':'Browser storage rejected the latest change. Do not refresh; export a JSON backup or try Save Deck again.'}</div>${warn}<div class="stats deck-kpis"><div class="stat-card"><div class="stat-top">REQUIRED</div><div class="stat-value">${stat.need}</div></div><div class="stat-card"><div class="stat-top">IN THIS DECK</div><div class="stat-value">${stat.assigned}</div></div><div class="stat-card"><div class="stat-top">READY IN BULK</div><div class="stat-value">${plan.ready}</div></div><div class="stat-card"><div class="stat-top">STILL MISSING AFTER BULK</div><div class="stat-value">${plan.short}</div></div></div>${runePanel}<div class="row wrap mb18"><button class="btn btn-primary" data-action="auto-assign">✓ Auto-assign available copies</button><button class="btn" data-action="open-add-card">＋ Add required card</button><button class="btn btn-ghost" data-action="open-import-into">↥ Replace requirements via TXT</button><button class="btn btn-ghost" data-action="deck-txt">↧ Export TXT</button></div><div class="info-note mb18"><strong>Location guide:</strong> <b>This deck</b> = already reserved here. <b>Bulk</b> = unreserved physical copies you can assign. <b>Other decks</b> = additional reserved copies that cannot be used here. Red rows are short even after available Bulk, amber rows can be filled from Bulk, green rows are complete. Auto-assign does not borrow from other decks.</div><div class="panel" style="padding:13px 18px">${rows||`<div class="empty"><div class="empty-icon">◇</div><h3>Start building this deck</h3><p>Add cards manually or import a TXT decklist to define what the deck needs.</p><button class="btn btn-primary" data-action="open-add-card">Add a card</button></div>`}</div>${stat.need?`<div class="row-between mt16 wrap"><span class="muted small">${stat.assigned} / ${stat.need} copies assigned to this deck · ${plan.ready} ready in Bulk · ${plan.short} still missing</span><button class="btn btn-ghost btn-small" data-action="return-all">Return all assigned cards to Bulk</button></div>`:''}`;
 }
 function renderScan(){return `<div class="row-between wrap mb24"><div><h2>Hands-free card scanner</h2><p class="muted small" style="margin:5px 0">Continuous OCR with rarity-based finish rules and optional reflection hints.</p></div><span class="pill" id="scan-running-badge">● Camera off</span></div><div class="scanner-layout"><div><div class="camera-box" id="camera-box"><div class="camera-placeholder" id="camera-placeholder"><span class="cam-symbol">▣</span><strong>Ready to scan your cards</strong><p>Place any Riftbound card, including Runes, in front of your phone camera. Start scanning to recognise the printed collector code.</p></div><video id="scan-video" autoplay playsinline muted></video><div class="scan-guide"><span class="scan-code-hint">COLLECTOR CODE ↓</span></div><div class="scan-capture-flash" aria-hidden="true">✓ Captured</div></div><div id="scan-label" class="scan-label" role="status" aria-live="polite">Tap Start scanning to begin</div><div id="scan-last" class="scan-last" aria-live="polite">Aim your card inside the green frame. OCR reads the lower code.</div><div class="row wrap mt16"><button id="scan-start" class="btn btn-primary" data-action="scan-start">▣ Start scanning</button><button id="scan-stop" class="btn btn-ghost" data-action="scan-stop" disabled>■ Stop</button><button class="btn btn-ghost" data-action="scan-next" id="scan-next" disabled>↻ Next identical card</button></div><div class="scanner-controls mt16"><label class="form-field"><span>Scanning speed</span><select class="select" id="scan-speed"><option value="fast" ${scanner.speed==='fast'?'selected':''}>Fast · quicker recognition</option><option value="steady" ${scanner.speed==='steady'?'selected':''}>Steady · double-check codes</option></select></label><label class="form-field"><span>Finish detection</span><select class="select" id="scan-finish-mode"><option value="auto" ${scanner.finishMode==='auto'?'selected':''}>Smart: rarity + finish review</option><option value="manual" ${scanner.finishMode==='manual'?'selected':''}>Manual: choose flexible finishes</option></select></label><label class="form-field" id="scan-manual-finish" style="${scanner.finishMode==='manual'?'':'display:none'}"><span>Add each scan as</span><select class="select" id="scan-finish"><option value="Normal" ${scanner.finish==='Normal'?'selected':''}>Non-foil</option><option value="Foil" ${scanner.finish==='Foil'?'selected':''}>Foil</option></select></label></div><div id="scan-review" aria-live="polite"></div><p class="help-copy mt16"><strong>Rarity-based finishes:</strong> Booster Rares, Epics, Showcase and overnumbered/alternate-art printings are added as Foil automatically once their exact printing is verified. Commons, Uncommons and regular Runes require a quick Foil/Non-foil confirmation in Smart mode; reflections can suggest a finish but never prove it. Proving Grounds starter and other special-product printings are handled separately. <strong>Scan tips:</strong> Keep the tiny bottom-left collector code sharp, including any <b>a</b> or <b>*</b>. If the code is ambiguous, verify the exact artwork before adding. Remove each card before presenting the next identical copy.</p></div><aside><div class="scanner-counter mb18"><div><div class="muted small">CARDS THIS SESSION</div><strong id="scan-counter">${scanner.sessionCount}</strong></div><span style="font-size:25px;color:var(--accent)">✓</span></div><div class="panel mb18"><div class="panel-heading"><div><h3>Recent scans</h3><span class="muted micro">This visit · clears when the app is reopened</span></div><button class="btn btn-small btn-ghost" data-nav="history">Full history ↗</button></div><div id="scan-history" class="scan-history-list">${renderRecentScans()}</div></div><div class="panel"><h3>How it works</h3><div class="scan-step"><b>1</b><span>Keep the camera pointed at one card at a time.</span></div><div class="scan-step"><b>2</b><span>OCR reads standard codes and Rune codes (such as RAD-R03a), then checks reflected colours as you tilt.</span></div><div class="scan-step"><b>3</b><span>Clear results add a copy; uncertain finishes require a one-tap choice.</span></div><div class="scan-step"><b>4</b><span>Remove the card before presenting the next copy. Review Recent scans to Undo.</span></div></div></aside></div>${!catalogReady?`<div class="warning-list mt16"><strong>Full catalogue not loaded.</strong> A starter catalogue is available, including Radiance runes; refresh online for complete card artwork. Connect to the internet, then <button class="btn btn-small" data-action="refresh-catalog">refresh card data</button> before scanning.</div>`:''}<div class="info-note mt16"><strong>Experimental feature:</strong> Foil suggestions use an on-device visual heuristic, not a trained card classifier. It may confuse glossy sleeves, glare and foil treatments. Check the finish shown after every scan. The camera requires HTTPS or localhost; frames are not uploaded by RiftArmoury.</div>`;}
 function renderRecentScans(){
@@ -1262,12 +1327,23 @@ document.addEventListener('click',async event=>{const nav=event.target.closest('
  case'bulk-remove':if(removeBulkByKey(key)){render();toast('Removed one Bulk copy.');}else toast('This copy is currently assigned to a deck.',true);break;
  case'add-from-detail':{const id=button.dataset.id,sel=document.querySelector(`select[data-card-finish="${CSS.escape(id)}"]`);addBulkByKey(keyFor(id,sel?.value||'Normal'));render();toast('Added one '+(sel?.value||'Normal')+' copy to Bulk.');break;}
  case'open-deck':ui.deckId=button.dataset.id;render();break;
+ case'storage-retry':{if(save())toast('Storage is working. Your changes were saved and verified.');else storageBanner(true);render();break;}
+ case'save-deck':{
+  if(!active){toast('Open a deck before saving.',true);break;}
+  if(!save()){render();break;}
+  let confirmed=false;
+  try{confirmed=JSON.parse(localStorage.getItem(DATA_KEY)||'{}').decks?.some(d=>d.id===active.id)===true;}catch(e){}
+  if(!confirmed){lastSaveOk=false;toast('Could not verify this deck in browser storage. Export a backup before refreshing.',true);}
+  else toast('Deck saved and verified in this browser.');
+  render();break;
+ }
+
  case'back-to-decks':ui.deckId=null;render();break;
- case'new-empty-deck':{const name=prompt('Name your new deck:','My Riftbound Deck');if(name?.trim()){const d=createDeck(name);ui.tab='decks';ui.deckId=d.id;render();toast('New deck created.');}break;}
+ case'new-empty-deck':{const name=prompt('Name your new deck:','My Riftbound Deck');if(name?.trim()){const d=createDeck(name);ui.tab='decks';ui.deckId=d.id;render();if(lastSaveOk)toast('New deck saved in this browser.');}break;}
  case'open-import':ui.importText='';ui.importName='New Riftbound Deck';ui.tab='decks';ui.deckId=null;render();showModal('import');break;
  case'open-import-into':if(active){ui.importText=deckText(active);ui.importName=active.name;showModal('import',{into:active.id});}break;
  case'sample-txt':ui.importText=JINX_EXAMPLE;ui.importName='Jinx Deck';renderModal();break;
- case'save-import':{const p=parseDeckText(ui.importText);if(!p.entries.length){toast('Paste or upload a valid decklist first.',true);break;}if(p.errors.length&&!confirm(p.errors.length+' line(s) could not be recognised. Import recognised entries anyway?'))break;if(ui.modal?.into){const d=findDeck(ui.modal.into);if(d){d.name=ui.importName.trim()||d.name;d.entries=p.entries.map(e=>({...e,id:uid()}));d.allocations={};logActivity('Replaced requirements in '+d.name,null,'deck');save();ui.deckId=d.id;}}else{const d=createDeck(ui.importName||p.suggestedName||'Imported deck',p.entries);ui.deckId=d.id;}ui.tab='decks';closeModal();render();toast(`Imported ${p.entries.length} card lines (${p.total} copies required).`);break;}
+ case'save-import':{const p=parseDeckText(ui.importText);if(!p.entries.length){toast('Paste or upload a valid decklist first.',true);break;}if(p.errors.length&&!confirm(p.errors.length+' line(s) could not be recognised. Import recognised entries anyway?'))break;if(ui.modal?.into){const d=findDeck(ui.modal.into);if(d){d.name=ui.importName.trim()||d.name;d.entries=p.entries.map(e=>({...e,id:uid()}));d.allocations={};logActivity('Replaced requirements in '+d.name,null,'deck');save();ui.deckId=d.id;}}else{const d=createDeck(ui.importName||p.suggestedName||'Imported deck',p.entries);ui.deckId=d.id;}ui.tab='decks';closeModal();render();if(lastSaveOk)toast(`Imported and saved ${p.entries.length} card lines (${p.total} copies required).`);break;}
  case'save-rune-counts':{
    if(!active)break;
    const counts={};for(const input of document.querySelectorAll('[data-rune-name]'))counts[input.dataset.runeName]=input.value;
@@ -1285,12 +1361,12 @@ document.addEventListener('click',async event=>{const nav=event.target.closest('
    if(!swapDeckCopy(d,e,from,to)){toast('Swap unavailable: choose a different printing/finish with a copy in Bulk.',true);break;}
    closeModal();render();toast('Swapped one assigned card. The previous copy is now in Bulk.');break;
   }
-  case'auto-assign':if(active){let n=autoAssign(active);render();toast(n?n+' card copies moved from Bulk to '+active.name+'.':'No additional available Bulk copies to assign.');}break;
- case'assign':if(active&&entry){const pref=document.querySelector(`select[data-variant-entry="${CSS.escape(entry.id)}"]`)?.value;if(assignOne(active,entry,pref)){logActivity('Assigned 1 × '+entry.name+' to '+active.name,null,'assign');save();render();}else toast('No available Bulk copies or requirement already met.',true);}break;
+  case'auto-assign':if(active){let n=autoAssign(active);render();if(!n)toast('No additional available Bulk copies to assign.');else if(lastSaveOk)toast(n+' card copies assigned and saved to '+active.name+'.');}break;
+ case'assign':if(active&&entry){const pref=document.querySelector(`select[data-variant-entry="${CSS.escape(entry.id)}"]`)?.value;if(assignOne(active,entry,pref,false)){logActivity('Assigned 1 × '+entry.name+' to '+active.name,null,'assign');save();render();}else toast('No available Bulk copies or requirement already met.',true);}break;
  case'unassign':if(active&&entry){if(unassignOne(active,entry)){logActivity('Returned 1 × '+entry.name+' to Bulk',null,'return');save();render();}}break;
  case'return-all':if(active){active.allocations={};logActivity('Returned all '+active.name+' cards to Bulk',null,'return');save();render();toast('All deck assignments returned to Bulk.');}break;
  case'open-add-card':ui.addCardQuery='';ui.addCardQuantity=1;ui.addCardSection='MainDeck';showModal('add-card');break;
- case'save-add-card':{if(!active)break;const q=Math.max(1,Math.min(99,Number(ui.addCardQuantity)||1));if(!ui.addCardQuery.trim()){toast('Enter a card name.',true);break;}addRequirement(active,ui.addCardSection,ui.addCardQuery,q);closeModal();render();toast('Card requirement added. Assign copies from Bulk when available.');break;}
+ case'save-add-card':{if(!active)break;const q=Math.max(1,Math.min(99,Number(ui.addCardQuantity)||1));if(!ui.addCardQuery.trim()){toast('Enter a card name.',true);break;}addRequirement(active,ui.addCardSection,ui.addCardQuery,q);closeModal();render();if(lastSaveOk)toast('Card added and saved. Assign copies from Bulk when available.');break;}
  case'edit-requirement':if(active&&entry)showModal('edit-entry',{entryId:entry.id});break;
  case'save-requirement':{const d=findDeck(ui.deckId),e=d?.entries.find(e=>e.id===ui.modal?.entryId);if(!e)break;const name=document.getElementById('edit-card-name')?.value.trim()||'',section=document.getElementById('edit-card-section')?.value,needed=Math.floor(Number(document.getElementById('edit-card-qty')?.value));if(!name||!SECTIONS.includes(section)||!Number.isInteger(needed)||needed<1||needed>500){toast('Enter a valid card, section and quantity.',true);break;}if(normalizeName(e.name)!==normalizeName(name)){d.allocations[e.id]={};}e.name=name;e.section=section;e.required=needed;while(entryAssigned(d,e)>needed)unassignOne(d,e);save();closeModal();render();toast('Deck requirement updated.');break;}
  case'remove-requirement':{const d=findDeck(ui.deckId),e=d?.entries.find(e=>e.id===ui.modal?.entryId);if(!e)break;delete d.allocations[e.id];d.entries=d.entries.filter(row=>row.id!==e.id);save();closeModal();render();toast('Requirement removed. Any assigned copies were returned to Bulk.');break;}
@@ -1517,7 +1593,32 @@ function migrateAltArtNonfoilRecords(){
  logActivity(`Corrected ${changes.length} foil-only alternate-art inventory printing(s) while preserving allocations`,null,'correction');save();
  return changes.length;
 }
-indexPrices();rebuildIndexes();const foilFixed=migrateAltArtNonfoilRecords();render();loadCatalogue();loadRuneCatalogue();loadPrices();
+indexPrices();rebuildIndexes();const foilFixed=migrateAltArtNonfoilRecords();render();
+// Restore public metadata asynchronously from IndexedDB when old localStorage
+// caches have been migrated. Live feeds remain preferred if available.
+async function restorePublicMetadata(){
+ const storage=window.RiftArmouryPublicCache;
+ if(!storage)return;
+ try{
+  await storage.migrate();
+  const get=async k=>{try{const raw=await storage.read(k);return raw?JSON.parse(raw):null;}catch(e){return null;}};
+  const [rh,older,prices]=await Promise.all([get(RH_CATALOG_KEY),get(CARD_CACHE_KEY),get(PRICE_CACHE_KEY)]);
+  if(!catalogReady){
+   if(Array.isArray(rh)&&rh.length>200){
+    catalog=mergeRunePrintings(catalog,rh.map(createMeta));catalogReady=true;
+   }else if(Array.isArray(older)&&older.length>100){
+    catalog=mergeRunePrintings(catalog,older.map(createMeta));catalogReady=true;
+   }
+   if(catalogReady){rebuildIndexes();render();}
+  }
+  if(!priceState.entries.length&&prices&&Array.isArray(prices.entries)&&prices.entries.length>200){
+   priceState.entries=prices.entries;priceState.fetchedAt=prices.fetchedAt;priceState.checkedAt=prices.checkedAt;
+   priceState.cached=true;priceState.status='ready';indexPrices();render();
+  }
+ }catch(e){console.warn('Optional public metadata hydration unavailable',e);}
+}
+void restorePublicMetadata();
+loadCatalogue();loadRuneCatalogue();loadPrices();
 if(foilFixed)toast(`Corrected ${foilFixed} alternate-art printing(s) to foil-only. Inventory counts were preserved.`);
 // Check visible deck Rune variants when the deck view is rendered.
 const renderBeforeExactRuneArt=render;
@@ -2286,7 +2387,7 @@ document.addEventListener('click',event=>{
  const preferred=ownedKeysByName(entry.name,entry.code,entry.section).find(key=>
   unpackKey(key).id===button.dataset.printingId && bulkQty(key)>0);
  if(button.dataset.printingId&&!preferred){toast('This scanned printing is no longer in Bulk.',true);renderModal();return;}
- if(!assignOne(deck,entry,preferred||null)){toast('No available copy or deck requirement is complete.',true);renderModal();return;}
+ if(!assignOne(deck,entry,preferred||null,false)){toast('No available copy or deck requirement is complete.',true);renderModal();return;}
  logActivity('Assigned 1 × '+entry.name+' to '+deck.name+' after a scan',preferred||null,'assign');save();
  const wasScanModal=ui.modal?.type==='deck-available';
  if(wasScanModal){
@@ -2294,7 +2395,7 @@ document.addEventListener('click',event=>{
   if(!scannedCardDeckMatches(card).length){scanner.deckNotice=false;closeModal();}
   else renderModal();
  }else{render();}
- toast('Assigned 1 copy to '+deck.name+'.');
+ if(lastSaveOk)toast('Assigned 1 copy to '+deck.name+' and saved.');
 });
 
 render();

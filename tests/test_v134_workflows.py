@@ -12,14 +12,14 @@ with sync_playwright() as p:
  page.on('pageerror',lambda e: errors.append(str(e)))
  from pathlib import Path
  import re
- root=Path('/mnt/data/riftarmoury-v134-full')
+ root=Path(__file__).resolve().parents[1]
  content=(root/'index.html').read_text()
  content=re.sub(r'<script[^>]*>.*?</script>','',content,flags=re.S)
  content=re.sub(r'<link[^>]*>','',content)
  page.set_content(content,wait_until='domcontentloaded')
  page.evaluate("""() => {const data={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>data[k]??null,setItem:(k,v)=>data[k]=String(v),removeItem:k=>delete data[k]},configurable:true});window.fetch=async()=>{throw Error('offline fixture')};}""")
  for f in ['styles.css','features-v121.css','features-v132.css','features-v133.css','features-v134.css']:page.add_style_tag(content=(root/f).read_text())
- for f in ['app.js','features-v121.js','features-v132.js','costs-v1331.js','roles-v1333.js','features-v133.js','features-v134.js']:page.add_script_tag(content=(root/f).read_text())
+ for f in ['cache-store-v1342.js','app.js','features-v121.js','features-v132.js','costs-v1331.js','roles-v1333.js','features-v133.js','features-v134.js']:page.add_script_tag(content=(root/f).read_text())
  page.wait_for_timeout(500)
  print('initial errors',errors[:5]);assert not errors,errors
  page.evaluate('''fixture => {catalog=fixture;catalogReady=true;rebuildIndexes();window.RiftArmouryRoles.ingest({cards:fixture.map(c=>({public_code:c.code,display_name:c.name,abilityEffective:(c.type==='Unit'?'Draw 1. Deal 2 damage.':'Ready a Rune.')}))});render();}''',fixture)
