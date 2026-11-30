@@ -13,7 +13,7 @@
  const ROLES=GROUPS.flatMap(g=>g.roles);
  const OLD_ROLE={ 'Early pressure':'Early Pressure','Card draw':'Card Draw','Removal':'Removal','Defence':'Defence','Finisher':'Late Game','Resource support':'Resource Support','Synergy':'Synergy','Utility':'Utility'};
  const RULES=[
-  ['Card Draw',/\bdraw\s+(?:(?:up to|an additional|another|a|one|two|three|\d+)\s+)?cards?\b/i],
+  ['Card Draw',/\bdraw\s+(?:up to\s+)?(?:(?:a|one|two|three|four|\d+)\s*cards?\b|(?:a|one|two|three|four|\d+)\b|cards?\b)/i],
   ['Recursion',/(?:return|put)\b.{0,75}\b(?:from (?:your |the )?(?:trash|discard|graveyard)|from (?:your |the )?discard pile)\b/i],
   ['Removal',/\b(?:kill|banish|destroy|defeat)\s+(?:target|an?|the|up to|all|each|enemy|opposing)\b/i],
   ['Direct Damage',/\bdeal(?:s)?\s+(?:\d+|x|that much|this much)\s+damage\b/i],
@@ -28,6 +28,16 @@
   ['Movement / Repositioning',/(?:\bmove\b.{0,55}\b(?:unit|units|battlefield|location)\b|\b(?:reposition|relocate)\b.{0,40}\b(?:unit|units)\b)/i],
   ['Counterplay',/(?:\bcounter\b.{0,35}\b(?:spell|ability)\b|\b(?:negate|cancel)\b.{0,30}\b(?:spell|ability)\b)/i],
   ['Disruption',/(?:\bopponent\b.{0,35}\b(?:discard|can't play|cannot play|loses)\b|\b(?:enemy|opposing)\b.{0,35}\bcan't\b)/i],
+  // The following identify narrow printed mechanisms; context-dependent roles are scored
+  // separately when a complete deck is available. Matching a role is not a judgement of strength.
+  ['Defence',/(?:\bblock\s+(?:an?|the|target|enemy|opposing)?\s*attack\b|\b(?:defend|defender)\b|reduce\s+(?:incoming\s+)?damage)/i],
+  ['Aggro Support',/(?:when(?:ever)?\s+(?:you|a friendly unit|one of your units)\s+attack\b|attacking\s+units?\s+(?:gain|get|have)|your\s+units?\s+(?:gain|get)\s+\+\d+\s+might\s+while\s+attacking)/i],
+  ['Resource Support',/(?:\b(?:gain|generate|create|refresh|ready)\b.{0,28}\b(?:energy|resources?|runes?|power)\b)/i],
+  ['Battlefield Control',/(?:\b(?:capture|contest|control|hold|secure)\b.{0,32}\bbattlefields?\b|\bscor(?:e|ing)\b.{0,28}\bbattlefields?\b)/i],
+  ['Synergy',/(?:\bif\s+you\s+(?:control|have)\s+.{0,38}\b(?:unit|units|champion|card)\b|whenever\s+(?:another|a friendly|an allied)\s+.{0,24}\b(?:unit|card|spell)\b)/i],
+  ['Combo Enabler',/(?:search\s+(?:your|the)\s+deck|look\s+at\s+the\s+top\s+\d+\s+cards|copy\s+(?:a|target)\s+(?:spell|ability))/i],
+  ['Combo Payoff',/(?:for\s+each\s+.{1,60}\b(?:gain|draw|deal|create|ready|summon)\b|if\s+you\s+(?:have|played|control)\s+.{1,40}\b(?:gain|draw|deal|create)\b)/i],
+  ['Tempo',/(?:ready\s+(?:target|a|another|one)\s+unit|take\s+an?\s+additional\s+action|you\s+may\s+act\s+again)/i],
  ];
  const STORE='riftarmoury-role-text-v1334',STALE=7*86400000;
  const SOURCES=[
@@ -131,6 +141,6 @@
   }status=rows.length?'ready':'unavailable';notify();return {count:rows.length,source};})().finally(()=>{working=null;});return working;
  }
  function ingest(data){const parsed=extract(data);indexRows(parsed);source='Injected dataset';status='ready';updated=Date.now();notify();return parsed.length;}
- window.RiftArmouryRoles={version:'1.33.4',groups:GROUPS,roles:ROLES,lookup,suggested,details,saveSelection,reset,renderBadges,refresh,status:()=>({status,source,count:rows.length,updated}),ingest,extract};
+ window.RiftArmouryRoles={version:'1.34',groups:GROUPS,roles:ROLES,lookup,suggested,details,saveSelection,reset,renderBadges,refresh,status:()=>({status,source,count:rows.length,updated}),ingest,extract};
  readCache();Promise.resolve().then(()=>refresh(false)).catch(e=>console.warn('Role loading issue',e));
 })();

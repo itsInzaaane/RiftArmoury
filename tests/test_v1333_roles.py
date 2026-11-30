@@ -35,7 +35,7 @@ with sync_playwright() as pw:
  assert page.evaluate("window.RiftArmouryRoles.roles.includes('Late Game')")
  assert page.evaluate("window.RiftArmouryRoles.roles.includes('Debuff')")
  assert page.evaluate("window.RiftArmouryRoles.details('Fury Tester').selected.sort()") == sorted(['Card Draw','Direct Damage','Debuff'])
- assert page.evaluate("window.RiftArmouryRoles.details('Strong Fury Tester').selected.sort()") == sorted(['Healing','Movement / Repositioning','Power Support','Ramp / Acceleration'])
+ assert page.evaluate("window.RiftArmouryRoles.details('Strong Fury Tester').selected.sort()") == sorted(['Healing','Movement / Repositioning','Power Support','Ramp / Acceleration','Resource Support'])
  assert page.evaluate("window.RiftArmouryRoles.details('Mind Tester').selected.length")==0
  # Empty or unrelated card description may not be inferred from energy/type.
  assert page.evaluate("window.RiftArmouryRoles.ingest([{cardCode:'TST-002',fullName:'Fury Tester',abilityEffective:'Spend 6 Energy to play this unit.'}])")==1

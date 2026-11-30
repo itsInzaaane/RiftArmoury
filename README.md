@@ -1,45 +1,62 @@
-# RiftArmoury v1.33.4 — Automatic Role Fix + Artwork in Edit Tags
+# RiftArmoury v1.34 — Complete Intelligent Deck Workshop + Homepage Artwork Manager
 
-**Complete upgrade package** for the RiftArmoury v1.33.3 GitHub Pages app. Upload all extracted files to the same repository folder containing `index.html`.
+This is a **complete update** for the personal, locally stored RiftArmoury Riftbound collection application. It builds on v1.33.4 and includes the original scanner, inventory, exact-printing artwork, deck builder and allocation prompts, Rules Library, ban-list, automatic printed-cost resource curves, card preview, 27-role editor, and Android Back navigation.
 
-This version preserves your existing RiftArmoury logo, app icons, blue colour scheme, full card inventory, scanner, deck builder, Workshop, 27 strategic roles, and the original `riftvault-local-v1` local-storage key. It does **not** migrate cards to a new account or synchronize browsers/devices.
+**Important:** Create a JSON backup from your current installation before upgrading. This package retains the `riftvault-local-v1` inventory storage key and the existing blue theme, logo and icon files. Your data remains in your installed browser's local storage; changing the site origin or browser can require restoring your JSON backup. Updating files does not upload your collection to GitHub.
 
-## What's changed
+## Highlights in v1.34
 
-1. **Corrected automatic strategic-role data parsing.** Public Riot-gallery community exports store ability text in structured `text.plain` and `text.rich` fields. v1.33.3 only interpreted plain string fields, so many cards received no suggestions. This release reads the structured fields, plus supported flat card-text and errata fields. HTML-format fallback is converted to text before classification.
-2. **Automatic suggestions appear after card data loads.** When the ability catalogue finishes loading, the open Edit Tags panel refreshes automatically. If you've already started changing roles or notes, the app **preserves those unsaved edits** and prompts you to save and reopen the editor to see the updated suggestions.
-3. **Full card picture at the top of Edit Tags.** The card artwork, exact collector code and name appear above the role checkboxes in both Inventory → Card Details → Edit Tags and Deck Workshop → Edit Tags. Tap the artwork to open the existing full-screen viewer, including its zoom controls. Returning to the editor preserves unsaved selections and notes.
-4. **Shared manual choices remain intact.** You can select multiple of the 27 roles; manual choices and legacy notes are preserved in your existing JSON inventory backup. Neither a catalogue refresh nor a card preview changes Bulk/deck ownership or quantities.
-5. **Clearer missing-data status.** The editor distinguishes catalogue loading, no matching ability data, recognised suggestions and printed abilities with no reliable role match. Only the roles supported by the current rules-based patterns are suggested; context-dependent roles such as Synergy and Late Game still need manual judgement.
+### Create Intelligent Deck
 
-## How to upgrade from v1.33.3
+Open **My Decks → Deck Workshop → Create Deck**. Select a Legend, playstyle (Aggro, Midrange, Control, Combo, Balanced), strategic focus, and variation. The generator searches the full available card catalogue, applies the existing Legend/domain, copy-limit and banned-card filters, and proposes a Chosen Champion, 40-card Main Deck including Champion, 12 Runes and three different Battlefields where adequate verified data exists. You can require particular cards or exclude unwanted cards. The resulting proposal shows resource curves, role coverage, an explanation of the potential strategy and an independent rules/data checklist.
 
-1. Open the **old installed app containing your inventory**, go to **Settings & Backup → Download JSON**, and save the file somewhere outside the browser.
-2. Download and extract this ZIP. Upload **all extracted files** directly to the root of the **same** GitHub repository you use for RiftArmoury; overwrite the old files, not inside an additional folder. Keep `roles-v1333.js` even though its internal version is now 1.33.4.
-3. Commit and check that GitHub Pages deployment completed. Close and reopen the installed app if necessary. This release changes cache-busting URL versions and upgrades the app-shell service worker to `riftvault-shell-v1.33.4`.
-4. Open **Inventory → select a card → Edit Tags** or **Deck Workshop → Edit Tags**. You should see the exact card artwork at the top. Allow a network connection for first-time ability downloads. Suggested roles populate when matching text is available; they may remain empty for some cards.
-5. Verify your owned-card count, Bulk allocations and decklists. If the app opens as a separate browser context, restore from the JSON backup in that context instead of assuming the data synced automatically.
+**It does not consult Bulk inventory** while generating. Saving creates a separate decklist with empty physical allocations. Missing catalogue data or legality uncertainty is shown as a warning, not hidden.
 
-## Technical scope and limits
+### Deck Doctor
 
-- The ability-text feed is fetched **by your browser** from publicly available community snapshots, not from a private inventory service. No physical inventory data is sent with these requests. Indexed ability text is cached locally for up to seven days under `riftarmoury-role-text-v1334`.
-- Automatic role detection is **rules-based matching**, **not generative AI**. A text match may not capture timing, conditions, interactions, or updated official rulings; it should not be considered a definitive strategic assessment.
-- If a printing has ambiguous, missing, or conflicting ability data, the app avoids inventing roles. Manual tags remain possible and have priority.
-- Automatic card-cost charts from v1.33.1 are unchanged. This release does not add new card-cost logic or AI deck generation.
-- External catalogue availability and behaviour inside your installed Android app require real-device testing. This package was checked with synthetic card data and offline browser tests, not against an authenticated or continuously live external catalogue.
-- Unofficial non-commercial Riftbound fan app. Card text and artwork belong to Riot Games, which does not endorse or sponsor RiftArmoury.
+Choose **Deck Doctor** in the Workshop to analyse one of your saved decks. The default goal is **Overall improvement**, with other goals for aggression, defence, consistency, synergy, late game and battlefield control. Lock cards you do not want removed, choose a maximum number of suggested swaps, and review specific additions/removals. Suggestions show role/cost information and card previews. Accept or reject changes and save as a **separate revised decklist** without moving physical stock.
+
+Analysis is a deterministic, explainable heuristic, not a competitive strength prediction or simulation. If no defensible swap can be found, the app says so.
+
+### Adapt Online Deck
+
+Choose **Adapt Online**. Paste a compatible six-section TXT decklist, or load a local `.txt` export. Record the source platform (such as RiftAtlas, Riftools or Riftbound Zone), creator and optional HTTPS source link. The original source and original decklist are preserved in the saved deck metadata for attribution. Choose an adaptation approach and improvement goal, optionally lock key cards, inspect the source and proposed change, and save separately. **No inventory is allocated.**
+
+This release does **not** scrape websites, retrieve an arbitrary shared URL, or claim access to a community API. The original TXT must be supplied by the user. A link alone is saved for attribution, not treated as an importable decklist. Official tournament legality and live online card-source coverage are not guaranteed.
+
+### Strategic roles and explanations
+
+All **27 chosen roles** remain selectable with multiple roles per card and shared saved overrides in Inventory and Deck Workshop. Automatic detection now recognises additional patterns, including short-form text like `Draw 1`, explicit defence, offensive support, resource support, battlefield control, synergy conditions, combo conditions and certain tempo effects. For less direct roles (for example Early Pressure, Midgame Threat, Late Game), the v1.34 Workshop uses additional card-cost, ability and deck-context signals. These are best-effort inferences with no made-up printed abilities.
+
+You can use **Why?** on a generated card, or **Why not this card?** to inspect role, resource, exclusion, domain, copy-limit or other visible reasons. Available ability text and incomplete metadata are identified rather than fabricated. Printed abilities can be ambiguous; you remain able to edit roles manually.
+
+### Homepage Artwork Manager
+
+Open **Home → Customise artwork**. Search card names, sets and collector codes, choose as many card artworks as you like for a random rotating homepage image, and manage framing individually. The crop editor shows a **visible-area rectangle over the full card image** plus a live banner preview. You can drag the rectangle or use horizontal, vertical and zoom controls. **Mobile and desktop framing are stored separately.** Each card retains its crop. Reset the rotation to the previous automatic overnumbered-art selection any time. The browser's Back navigation can return to the Home page from the artwork manager.
+
+The original images are never edited. Crops, selections, and deck metadata are in the same local JSON backup as the existing collection. Image loading requires network access on a new device or if uncached.
+
+## Safe update from v1.33.4
+
+1. In the app version containing your inventory, open **Settings & Backup → Download JSON**. Save the file somewhere outside the browser (e.g. Downloads or cloud drive).
+2. Extract this entire ZIP archive. In the existing GitHub Pages repository, upload **all extracted files** to the folder that currently contains `index.html`, replacing existing files. Keep the new `features-v134.js` and `features-v134.css` alongside the older files.
+3. Commit, check that GitHub Pages has completed deployment, and close/reopen the installed app or refresh its page. The new `riftvault-shell-v1.34.0` service-worker cache includes the new scripts and styles.
+4. Verify inventory and deck counts match your backup. Open **Deck Workshop** to try the three modes and **Home → Customise artwork** to set artwork and crop. If your installed app shows old content, close it fully, reopen, and confirm the site has deployed the latest files.
+5. Use existing **Settings & Backup → Restore JSON** only if your prior inventory is absent in the new browser/site context; don't restore unnecessarily into an already-populated app.
+
+## Important limitations
+
+- v1.34 provides a **rules-based intelligent assistant**, not generative AI or a live hosted model. Conversational AI and deeper card-effect interpretation remain later-stage features requiring an optional secure backend.
+- The card catalogue, printed Energy/Power data, effect text and images rely partly on public community feeds and network access. If a feed is missing or ambiguous, the app shows incomplete data; it does not silently guarantee a legal deck or fully classify all 27 roles.
+- Deck construction is checked with existing v1.32 domain/format constraints and separate review; special exceptions, updates and judge rulings may need verification at the [official Rules Hub](https://playriftbound.com/en-us/rules-hub/).
+- Website attribution is preserved for individually imported decklists. **Automated public-deck discovery and bulk collection of community deck statistics are not included.**
+- Deck proposals, adaptations and Deck Doctor revisions never assign physical copies. The existing manual deck allocation tools remain available separately.
+- The artwork crop preview uses a corresponding mobile/desktop banner aspect ratio. Actual visible framing can vary slightly on unusual screen sizes.
+- Existing stored card and deck data are private to the browser context. GitHub Pages hosting does not sync your inventory between devices.
+- This unofficial, non-commercial fan tool is not endorsed or sponsored by Riot Games. Card images and card text remain © Riot Games and are subject to the applicable fan-content and digital-tool policies.
 
 ## Tests
 
-- `python tests/test_v1334_role_fix.py` — new structured-text parsing, role refresh, exact card image, unsaved editor state, stock integrity
-- `python tests/test_v1333_roles.py` — 27-role selections, shared Inventory/Workshop editor, legacy notes
-- `python tests/test_v1332_card_preview.py` — full card viewer, Android Back and click behaviour
-- `python tests/test_v1331_auto_costs.py` — Energy/Power curves and unknown-cost handling
-- `python tests/test_v133_workshop.py` — Workshop, deck substitutions and checkpoints
-- `python tests/test_v132_integration.py` — domain checks, deck assignment prompts, Rune gallery, Android navigation
-- `python tests/test_official_parser_v131.py` — official updates parsing
-- `node tests/test_v131_manual_and_bans.cjs`
-- `node tests/test_exact_rune_art.cjs`
-- `node tests/test_linked_rune_art_v131.cjs`
+Tests are in the `tests/` directory. The synthetic/offline browser tests cover generation, 40-card construction, Rune/Battlefield sections, role parsing, required/excluded cards, role explanations, Deck Doctor suggestions, TXT adaptation, source attribution, crop persistence and **unchanged inventory**. The earlier v1.31–v1.33 regression tests for barcode/manual entry, Rune artwork, mobile deck builder, navigation, resource curves and tag editing also remain included.
 
-All ten offline automated test suites passed during packaging. Real-phone tests are still recommended after updating.
+These are **offline fixtures and integration tests**. They do not verify current live public sites, external feed reachability or real Android camera behaviour. Test the deployed app and back up your inventory before large changes.

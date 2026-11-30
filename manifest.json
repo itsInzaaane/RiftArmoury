@@ -2,7 +2,7 @@
   "id": "./",
   "name": "RiftArmoury \u2014 Riftbound Collection & Deck Workshop",
   "short_name": "RiftArmoury",
-  "description": "RiftArmoury inventory, decks, scanner, deck workshop, card-role notes, safe version history and smart substitutions.",
+  "description": "RiftArmoury inventory, decks, scanner, intelligent deck generation, Deck Doctor, deck references, custom homepage artwork and backups.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

@@ -56,7 +56,7 @@ with sync_playwright() as p:
  assert page.evaluate("window.RiftArmouryRoles.details('Card Tester').selected.includes('Direct Damage')")
  result=page.evaluate("""() => ({owned:totalOwned(),stock:JSON.stringify(state.stock),qty:state.decks[0].entries.find(e=>e.name==='Card Tester').required,key:DATA_KEY,v:window.RiftArmoury133.version,v2:window.RiftArmouryRoles.version})""")
  assert result['owned']==1 and result['qty']==1 and result['stock']=='{"alt~~Normal":1}',result
- assert result['key']=='riftvault-local-v1' and result['v']==result['v2']=='1.33.4',result
+ assert result['key']=='riftvault-local-v1' and result['v']=='1.33.4' and result['v2']=='1.34',result
  assert not errors,errors
  browser.close()
 print('PASS v1.33.4 nested abilities, multi-role suggestions, async status, unsaved edit preservation, exact printing artwork, inventory integrity')
