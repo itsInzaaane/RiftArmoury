@@ -1,4 +1,46 @@
-# RiftArmoury v1.34.2 — Storage Quota & Repeated Warning Repair (Full App)
+# RiftArmoury v1.35 — Advanced Synergy & Deck Intelligence (Full App)
+
+This **complete v1.35 update** extends v1.34.2. All original app files, locked logo/icons, navy-blue theme, scanner, printings, Rune galleries, existing allocation workflows, intelligent deck generation, Deck Doctor, online TXT adaptations, homepage artwork manager, and the **v1.34.2 storage-quota repair** remain included.
+
+**BEFORE INSTALLING: Export a JSON backup on your currently working phone.** Keep the existing GitHub Pages URL, upload the **entire extracted folder's contents** over your prior app, and do not clear site data or uninstall the PWA. Your collection remains local to the original browser/site origin; there is no device sync. The localStorage collection key is still `riftvault-local-v1`; the new release does **not** rename it or automatically reallocate any physical cards.
+
+## New in v1.35
+
+- **Advanced Card Synergy Engine:** Parses available ability text into self-generated actions, triggering conditions and explicit opponent events. Supports short instructions such as `Draw 1`. Distinguishes `your opponent draws` from self card draw, so a keyword mention alone no longer earns a direct self-draw synergy. It can report **direct, conditional, inferred strategic and potential-conflict** relationships with supporting source text, but cannot adjudicate complex priority/timing rulings.
+- **Legend / Champion / card-to-card interactions:** Includes the Legend and Chosen Champion in relationship analysis; recognises enabling and payoff relationships, potential three-card chains, key supporting strategic roles, and limited explicit anti-synergy (e.g., a self-imposed attack restriction conflicting with pressure-dependent cards). All are labelled **possible**, not guaranteed combos.
+- **Deck Doctor and Deck Generator integration:** Candidate replacements are evaluated for their effect on existing card relationships as well as roles, Energy, and selected goals. Deck Doctor preserves the user’s **Overall improvement** default and locked cards. Online deck adaptation also considers the same relationship information. New recommendations are suggestions only, **never physical card allocations**.
+- **Synergy Explorer:** Inside My Decks → Deck Workshop, select a saved deck, inspect pairs and evidence, focus on one card, or manually search another known card to evaluate potential partners. Missing text and costs are visible rather than silently guessed.
+- **Compare Decks:** Compare saved decklist requirements side by side, including different card quantities, average known Energy, complete Energy/Power distributions, strategic role coverage and potential interaction counts. A synergy count is **not** a predicted win rate.
+- **Missing Cards:** View unfilled deck requirements across all saved decks, alongside currently allocated quantities, copies available from Bulk and genuine shortages. Counts a **shared Bulk pool once** across decks, in their current deck-library order; this report **does not reserve or move cards**.
+- **Private Testing Journal:** Add qualitative observations to any existing deck, with confirmed storage readback. Notes are included in the existing JSON backup and remain on-device. No public statistics, online collection, gameplay simulator or automated win-rate calculation.
+- **Role detector correction:** The old automatic Card Draw matcher no longer tags a card for self-draw just because the opponent draws. Multi-role user overrides are retained and shared between inventory and Deck Workshop.
+- **Mobile layout:** New views use the existing navy-blue styling, with collapsible evidence, responsive cards and scrollable comparison tables. Original branding and icons remain exactly unchanged.
+
+## Important notes on capability and accuracy
+
+The engine is a **deterministic local heuristic**, not a generative AI model, an authoritative rules interpreter, or a complete natural-language parser. Printed text and cost information may come from public/community catalogues. "Text-linked" means the available text suggests an enabling relationship, **not** that a judge has confirmed exact timing and targeting. The app distinguishes missing text and inferred strategic relationships. Complex unusual effects can still be misclassified and should be reviewed manually.
+
+Constructed legality uses the existing best-effort validator, which may not cover every special exception or the newest Riot API data. Verify competitive legality, errata and current restrictions at https://playriftbound.com/en-us/rules-hub/. This tool does not automatically discover decks across community sites and does not simulate games.
+
+## Where to find the new features
+
+Go to **My Decks → Deck Workshop** and choose **Synergy Explorer**, **Compare Decks**, **Missing Cards**, or **Testing Journal**. The existing **Create Deck**, **Adapt Online**, and **Deck Doctor** also use the new synergy engine without changing their stock-allocation rules. Normal deck modifications still use the existing editor and verified storage routines.
+
+## Pre-ZIP debugging completed for this release
+
+1. `node --check` passed on all shipped JavaScript files.
+2. v1.35 pure engine tests cover opponent versus self, triggers versus produced effects, `Draw 1`, verified text-linked examples, inferred/conditional labels, missing ability data, three-card chains, potential restriction conflicts and swap deltas.
+3. v1.35 Chromium UI fixture tests exercise Synergy Explorer, evidence, pairing, comparison, a shared Bulk pool, manual notes, simulated persistence after reload, and Deck Doctor with **unchanged stock and physical allocations**.
+4. v1.35 Chromium generator and TXT adaptation tests verify complete deck requirements, no inventory allocation, source attribution, and working homepage art controls.
+5. Retained v1.31–v1.34.2 regression tests validate scanner/manual input, exact Rune artwork, Android history navigation, role editing/overrides, resource curves, bans, quota recovery, storage-failure warning deduplication, deck saves, and artwork crop persistence.
+6. Verified new stylesheet/script references, PWA shell cache version `riftvault-shell-v1.35`, required app assets, package integrity and logo identity.
+
+**Testing limitation:** The sandbox cannot navigate its local test web server, so refresh persistence was tested by reconstructing browser state from saved bytes rather than an actual live website reload. Actual Samsung/Android PWA behaviour, remote data-feed reachability, card-image network responses and official rules/API consistency still require on-device/live verification. Export a JSON backup before installing, then test a deck + notes + artwork after refresh.
+
+---
+
+## Retained v1.34.2 instructions and storage repair
+
 
 This is a **complete app update** for the personal, locally stored RiftArmoury Riftbound collection application. It builds on v1.33.4 and includes the original scanner, inventory, exact-printing artwork, deck builder and allocation prompts, Rules Library, ban-list, automatic printed-cost resource curves, card preview, 27-role editor, and Android Back navigation.
 

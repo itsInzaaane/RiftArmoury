@@ -133,6 +133,7 @@
        if(variant==='aggressive'&&en!==null)score+=Math.max(0,5-en);
        if(variant==='synergy'&&cand.rank.roles.includes('Synergy'))score+=3;
        if(variant==='balanced'&&['Card Draw','Removal','Defence'].some(r=>cand.rank.roles.includes(r)))score+=1;
+       if(nTotal()>4 && score>=max-9)score+=window.RiftArmoury135?.newCardSynergy(draft,cand.name,7)||0;
        if(score>max){max=score;selected=cand;}
      }
      if(!selected||!tryAdd(draft,selected.card,'MainDeck',1))break;
@@ -162,7 +163,7 @@
  function deckContents(deck,editable=false,withWhy=false){if(!deck)return '';
    return X.map(section=>{const lines=deck.entries.filter(e=>e.section===section);return `<section class="rv134-section"><div class="row-between"><strong>${S(SECTION_LABEL[section])}</strong><span class="muted micro">${total(deck,section)}</span></div>${lines.length?lines.map(e=>`<div class="rv134-deck-row">${previewCard(e.name)}<div class="rv134-deck-name"><strong>${S(e.name)}</strong><small>${S(e.code||'')}${e.section==='MainDeck'?' · '+S(roles(e.name).slice(0,2).join(', ')||confidence(e.name)):''}</small></div><span class="rv134-qty">×${e.required}</span>${editable&&section==='MainDeck'?`<button class="btn btn-small btn-ghost" data-action="rv134-lock" data-name="${S(e.name)}">${workshop.locks.has(N(e.name))?'🔒 Locked':'Lock'}</button>`:''}${withWhy&&['MainDeck','Champion'].includes(section)?`<button class="btn btn-small btn-ghost" data-action="rv134-why" data-name="${S(e.name)}">Why?</button>`:''}</div>`).join(''):'<span class="muted micro">Empty</span>'}</section>`;}).join('');
  }
- function explain(deck,name,style='balanced'){const w=weighted(name,style,workshop.focus,deck);return `${w.reasons.length?'Supports '+w.reasons.slice(0,4).join(', '):'No strongly verified strategy-role match'}${w.energy!==null?' · '+w.energy+' Energy':''}${w.power!==null?' · '+w.power+' Power':''}. ${confidence(name)}.`;}
+ function explain(deck,name,style='balanced'){const w=weighted(name,style,workshop.focus,deck);return `${w.reasons.length?'Supports '+w.reasons.slice(0,4).join(', '):'No strongly verified strategy-role match'}${w.energy!==null?' · '+w.energy+' Energy':''}${w.power!==null?' · '+w.power+' Power':''}. ${confidence(name)}. ${window.RiftArmoury135?.cardImpact(deck,name)||''}`;}
  function strategyGuide(deck,style){const {roleCounts}=stats(deck);const high=[...roleCounts].sort((a,b)=>b[1]-a[1]).slice(0,5);
    const has=r=>roleCounts.get(r)||0;
    const late=has('Late Game'),early=has('Early Pressure');
@@ -171,8 +172,8 @@
  function summary(deck,style){const st=stats(deck);return `<div class="rv134-metrics"><div><b>${total(deck,'MainDeck')+total(deck,'Champion')}/40</b><small>Main + Champion</small></div><div><b>${total(deck,'Runes')}/12</b><small>Runes</small></div><div><b>${total(deck,'Battlefields')}/3</b><small>Battlefields</small></div><div><b>${st.roleCounts.size}</b><small>Role types</small></div></div>${statusPanel(deck)}<div class="rv134-two"><div class="panel"><h3>Energy Curve</h3>${curve(st.en,'Energy')}</div><div class="panel"><h3>Power Requirements</h3>${curve(st.pw,'Power')}</div></div>${strategyGuide(deck,style)}`;}
  function chooseLegendOptions(){return all().filter(g=>N(g.defaultPrint.type)==='legend').sort((a,b)=>a.name.localeCompare(b.name));}
  function sectionTitle(title,desc){return `<div class="rv134-title"><div class="eyebrow">RIFTARMOURY · INTELLIGENT DECKS</div><h2>${S(title)}</h2><p class="muted small">${S(desc)}</p></div>`;}
- function workshopNav(){return `<div class="rv134-nav">${[['home','Overview'],['build','Create Deck'],['adapt','Adapt Online'],['doctor','Deck Doctor']].map(([id,label])=>`<button data-action="rv134-mode" data-mode="${id}" class="btn ${workshop.mode===id?'btn-primary':'btn-ghost'}">${S(label)}</button>`).join('')}</div>`;}
- function workshopHome(){return `${sectionTitle('Intelligent Deck Workshop','Choose how to build or improve a deck. All proposals are separate from your physical inventory.')}<div class="rv134-home-grid">${[['build','✦','Create Intelligent Deck','Build a new legal deck proposal from all available cards, independent of Bulk.'],['adapt','↗','Adapt an Online Deck','Import a public reference with source credit, then review strategic changes.'],['doctor','◈','Deck Doctor','Diagnose an existing deck and propose explainable card swaps.']].map(([id,icon,title,desc])=>`<button class="rv134-mode-card" data-action="rv134-mode" data-mode="${id}"><span>${icon}</span><strong>${title}</strong><small>${desc}</small></button>`).join('')}</div><div class="info-note mt16">All recommendations are local, rules-based heuristics, not online generative AI. Legality checks are best-effort; unknown data is explicitly flagged. Saving creates <strong>deck requirements only</strong>, with no Bulk allocation.</div>`;}
+ function workshopNav(){return `<div class="rv134-nav">${[['home','Overview'],['build','Create Deck'],['adapt','Adapt Online'],['doctor','Deck Doctor'],['synergy','Synergy Explorer'],['compare','Compare Decks'],['missing','Missing Cards'],['notes','Testing Journal']].map(([id,label])=>`<button data-action="rv134-mode" data-mode="${id}" class="btn ${workshop.mode===id?'btn-primary':'btn-ghost'}">${S(label)}</button>`).join('')}</div>`;}
+ function workshopHome(){return `${sectionTitle('Intelligent Deck Workshop','Choose how to build or improve a deck. All proposals are separate from your physical inventory.')}<div class="rv134-home-grid">${[['build','✦','Create Intelligent Deck','Build a new legal deck proposal from all available cards, independent of Bulk.'],['adapt','↗','Adapt an Online Deck','Import a public reference with source credit, then review strategic changes.'],['doctor','◈','Deck Doctor','Diagnose an existing deck and propose explainable card swaps.'],['synergy','⌁','Synergy Explorer','Discover card relationships with printed-text evidence.'],['compare','⇄','Compare Decks','Compare roles, requirements, curves and interactions.'],['missing','▤','Missing Cards','See what is allocated, available in Bulk, or missing.'],['notes','✎','Testing Journal','Keep private qualitative notes about your own decks.']].map(([id,icon,title,desc])=>`<button class="rv134-mode-card" data-action="rv134-mode" data-mode="${id}"><span>${icon}</span><strong>${title}</strong><small>${desc}</small></button>`).join('')}</div><div class="info-note mt16">All recommendations are local, rules-based heuristics, not online generative AI. Legality checks are best-effort; unknown data is explicitly flagged. Saving creates <strong>deck requirements only</strong>, with no Bulk allocation.</div>`;}
  function buildView(){const legend=chooseLegendOptions();if(!workshop.legend&&legend.length)workshop.legend=legend[0].defaultPrint.id;
    return `${sectionTitle('Create Intelligent Deck','Choose a Legend and strategy. The full legal catalogue is considered, regardless of your inventory.')}
    <div class="panel rv134-controls"><label class="form-field"><span>Legend</span><select class="select rv134-full" id="rv134-legend">${legend.map(g=>`<option value="${S(g.defaultPrint.id)}" ${g.defaultPrint.id===workshop.legend?'selected':''}>${S(g.name)}</option>`).join('')}</select></label>
@@ -195,16 +196,25 @@
      const old=weighted(row.name,style,workshop.focus,deck),temp=deckFrom(deck.entries,deck.name);
      const line=temp.entries.find(x=>x.id===row.id);if(!line)continue;line.required--;if(!line.required)temp.entries=temp.entries.filter(e=>e!==line);
      const candidates=[];
-     for(const p of replacementPool){if(N(p.name)===N(row.name)||workshop.exclusions.has(N(p.name))||!legal(temp,p.card,'MainDeck',1).ok)continue;
-       const pscore=weighted(p.name,style,workshop.focus,temp),delta=pscore.score-old.score;
-       const oldCost=old.energy,newCost=pscore.energy;
+     for(const p of replacementPool){
+       if(N(p.name)===N(row.name)||workshop.exclusions.has(N(p.name))||!legal(temp,p.card,'MainDeck',1).ok)continue;
+       const newer=weighted(p.name,style,workshop.focus,temp),delta=newer.score-old.score;
+       const oldCost=old.energy,newCost=newer.energy;
        let boost=0;if(workshop.goal==='consistent'&&oldCost!==null&&newCost!==null)boost=Math.max(-5,oldCost-newCost);
-       if(workshop.goal==='overall'&&!pscore.reasons.length)boost-=2;
-       candidates.push({card:p.card,name:p.name,score:delta+boost,why:explain(temp,p.name,style)});
+       if(workshop.goal==='overall'&&!newer.reasons.length)boost-=2;
+       candidates.push({card:p.card,name:p.name,score:delta+boost});
      }
+     // First shortlist by strategic fit, THEN score the whole-deck interaction
+     // delta. Avoid comparing thousands of full decks for every card.
      candidates.sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
-     if(candidates.length&&candidates[0].score>0)choices.push({from:row.name,to:candidates[0].name,fromId:row.id,score:candidates[0].score,reason:candidates[0].why});
+     const ranked=candidates.slice(0,75).map(c=>{
+       const insight=window.RiftArmoury135?.ratingSwap(deck,row.name,c.name,workshop.goal);
+       return {...c,score:c.score+(insight?.score||0),reason:(insight?.why||'')+' '+explain(temp,c.name,style),insight};
+     }).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+     if(ranked.length&&ranked[0].score>0)choices.push({from:row.name,to:ranked[0].name,fromId:row.id,score:ranked[0].score,reason:ranked[0].reason});
    }
+   // Never propose removing a locked or chosen Champion card; don't stack
+   // several mutually exclusive suggestions from the same card row.
    return choices.sort((a,b)=>b.score-a.score).slice(0,Math.max(1,workshop.maxChanges));
  }
  function applySuggestedSwap(deck,suggestion){const cur=deck.entries.find(e=>e.id===suggestion.fromId);if(!cur||cur.required<=0)return false;
@@ -218,7 +228,7 @@
    if(match)match.required++;else deck.entries.push(entry('MainDeck',candidate.name,1));return true;
  }
  function doctorView(){const deck=selectableDeck();return `${sectionTitle('Deck Doctor','Overall improvement is the default; analysis is independent of your card ownership.')}${!deck?'<div class="empty">Create a deck first.</div>':`<div class="panel rv134-controls">${deckSelect()}<div class="rv134-two"><label class="form-field"><span>Improvement goal</span><select class="select rv134-full" id="rv134-goal">${Object.entries(priorities).map(([v,t])=>`<option value="${v}" ${v===workshop.goal?'selected':''}>${t}</option>`).join('')}</select></label><label class="form-field"><span>Maximum one-card swaps</span><input class="input" id="rv134-max" type="number" min="1" max="12" value="${workshop.maxChanges}"></label></div><p class="muted small">Lock cards you want to keep. Locked cards won't be proposed for removal.</p>${deck.entries.filter(e=>e.section==='MainDeck').slice(0,60).map(e=>`<label class="rv134-check"><input type="checkbox" data-lock="${S(e.name)}" ${workshop.locks.has(N(e.name))?'checked':''}>Keep ${S(e.name)} (×${e.required})</label>`).join('')}<button data-action="rv134-diagnose" class="btn btn-primary">◈ Analyse and propose improvements</button></div>
-   <section class="rv134-result"><h3>Current deck assessment</h3>${summary(deck,goalStyle[workshop.goal])}</section>${workshop.compare?reviewChanges():''}`}`;}
+   <section class="rv134-result"><h3>Current deck assessment</h3>${summary(deck,goalStyle[workshop.goal])}<p class="muted small">v1.35 evaluates individual roles alongside evidence-linked interactions. Missing ability text and potential timing restrictions remain uncertain. Explore pairings under <strong>Synergy Explorer</strong>.</p></section>${workshop.compare?reviewChanges():''}`}`;}
  function reviewChanges(){const c=workshop.compare;if(!c)return '';
    return `<section class="rv134-result"><div class="row-between wrap"><h3>Review proposed changes</h3><button data-action="rv134-save-proposal" class="btn btn-primary">Save revised copy</button></div>${c.changes.length?c.changes.map((x,i)=>`<div class="rv134-change"><strong>Suggestion ${i+1}</strong><div class="rv134-two"><div>− ${S(x.from)}${previewCard(x.from)}</div><div>+ ${S(x.to)}${previewCard(x.to)}</div></div><p class="muted small">${S(x.reason)}</p><label class="rv134-check"><input data-change="${i}" type="checkbox" ${x.accepted?'checked':''}>Accept this suggestion</label></div>`).join(''):'<div class="info-note">No supported improvement was found from the currently available card data and selected constraints. Nothing will be changed.</div>'}<button data-action="rv134-apply-changes" class="btn btn-ghost">Update proposed revision</button>${c.proposal?`${summary(c.proposal,goalStyle[workshop.goal])}<div class="rv134-cards">${deckContents(c.proposal)}</div>`:''}</section>`;
  }
@@ -257,7 +267,8 @@
      const fromScore=weighted(row.name,style,workshop.focus,temp).score;
      const t=deckFrom(temp.entries,temp.name);const e=t.entries.find(x=>x.id===row.id);if(!e)continue;e.required--;if(!e.required)t.entries=t.entries.filter(x=>x!==e);
      const ranked=candidates.filter(x=>N(x.name)!==N(row.name)&&!workshop.exclusions.has(N(x.name))&&legal(t,x.card,'MainDeck',1).ok)
-       .map(x=>({name:x.name,score:weighted(x.name,style,workshop.focus,t).score})).sort((a,b)=>b.score-a.score);
+       .map(x=>({name:x.name,score:weighted(x.name,style,workshop.focus,t).score})).sort((a,b)=>b.score-a.score)
+       .slice(0,60).map(x=>({...x,score:x.score+(window.RiftArmoury135?.ratingSwap(temp,row.name,x.name,goal)?.score||0)})).sort((a,b)=>b.score-a.score);
      if(ranked.length&&ranked[0].score>fromScore+2){if(applySuggestedSwap(temp,{fromId:row.id,to:ranked[0].name}))done++;}
    }
    workshop.referenceDraft=temp;workshop.goal=prevGoal;workshop.deckId=prevDeck;workshop.maxChanges=prevMax;
@@ -311,7 +322,7 @@
      isExcluded=workshop.exclusions.has(N(name)),v=p&&deck?legal(deck,p,'MainDeck',1):null;
    const reasons=[isExcluded?'Excluded by your preference.':'',v&&!v.ok?'Rules check: '+v.reasons.join(' · '):'',
      'Roles: '+(w.roles.join(', ')||'No confirmed roles'),`Energy ${w.energy??'Unknown'} · Power ${w.power??'Unknown'}`,
-     confidence(name),`Strategy fit: ${w.reasons.join(', ')||'No high-confidence role match'}`].filter(Boolean);
+     confidence(name),`Strategy fit: ${w.reasons.join(', ')||'No high-confidence role match'}`,`v1.35 card relationships: ${window.RiftArmoury135?.cardImpact(deck,name)||'Unavailable'}`].filter(Boolean);
    document.getElementById('modal-root').innerHTML=modalShell('Why this card?',name,
      `<p class="muted small">${ui.modal.from==='rejected'?'Why this card may be excluded or ranked lower:':'Why this card may be useful:'}</p>${p?`<div class="rv134-why-art">${cardArt(p)}</div>`:''}${reasons.map(x=>`<p class="muted small">• ${S(x)}</p>`).join('')}<p class="muted micro">These explanations are heuristic. Unknown information is not inferred.</p>`,
      '<button class="btn btn-primary" data-action="rv134-close-why">Close</button>',true);return;

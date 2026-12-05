@@ -109,7 +109,11 @@
   return fromLocal(name,entry);
  }
  function matches(text){if(!text)return [];const matched=[];
-  for(const [role,pattern] of RULES){const m=pattern.exec(text);if(m)matched.push({role,confidence:'High',evidence:m[0].slice(0,110),kind:'Printed card effect'});}
+  // "When your opponent draws a card" is NOT a self Card Draw effect.
+  // Preserve a following independent instruction, e.g. ", draw 1".
+  const selfText=String(text).replace(/\b(?:your|an|the)\s+opponent(?:s)?\s+(?:may\s+|must\s+|can\s+)?draws?\s+(?:up\s+to\s+)?(?:(?:a|one|two|three|four|\d+)(?:\s+cards?)?|cards?)\b/gi,'[opponent draws]')
+    .replace(/\b(?:make|let|force|allow)\s+(?:your\s+)?opponent\s+(?:to\s+)?draw\s+(?:(?:a|one|two|three|four|\d+)(?:\s+cards?)?|cards?)\b/gi,'[opponent draws]');
+  for(const [role,pattern] of RULES){const m=pattern.exec(role==='Card Draw'?selfText:text);if(m)matched.push({role,confidence:'High',evidence:m[0].slice(0,110),kind:'Printed card effect'});}
   return matched;
  }
  function suggested(name,entry){const record=lookup(name,entry);return record?matches(record.text):[];}
@@ -120,7 +124,7 @@
   const selected=new Set([...suggestions,...added].filter(x=>!removed.includes(x)));
   // Backward compatibility: v1.33 had one manually selected role. Keep that choice.
   const old=legacyRole(note);if(old&&!note.roleOverrides)selected.add(old);
-  return {selected:[...selected],automatic,source:lookup(name,entry)?.text?'verified-text':'unknown',notes:note.note||'',note};
+  return {selected:[...selected],automatic,source:lookup(name,entry)?.text?'community-or-catalogue-text':'unknown',notes:note.note||'',note};
  }
  function saveSelection(name,chosen,noteText,extras={}){const key=norm(name),old=insight(name),suggestions=suggested(name).map(x=>x.role),want=normaliseStored(chosen);
   const add=want.filter(x=>!suggestions.includes(x)),remove=suggestions.filter(x=>!want.includes(x));
