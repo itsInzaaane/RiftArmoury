@@ -1,3 +1,33 @@
+# RiftArmoury v1.35.1 — Riftbound-specific Card Tag Explorer
+
+**Additive update over the complete v1.35 build.** This release retains the existing visual design, scanning, inventory, saved decks, physical allocations, art manager and v1.34.2 verified saving logic.
+
+## New in 1.35.1
+
+- **56 Riftbound-oriented effect tags** across Battlefield & Scoring; Combat & Interaction; Hand & Main Deck; Trash & Recursion; Runes, Energy & Power; Units, Tokens & Gear; and Special Mechanics & Triggers.
+- **28 printed-keyword candidates**, displayed separately from effect tags, plus **11 optional deck-context label definitions**. Context labels are conservative and are not automatically assigned without supporting deck context.
+- **Riftbound Tags** under **My Decks → Deck Workshop**: filter by category/tag, search card names and collector codes, inspect exact card images, and export the currently loaded mapping to CSV.
+- Card Details shows supported tag evidence and warns about missing text; this release **does not overwrite manual 27-role tags** or silently migrate them.
+- Automated tests for self vs opponent actions, Conquer/Hold, short-form draw, Runes, conditionals and text-linked matches.
+- PWA cache version and HTML asset references updated to 1.35.1 so installed copies fetch the new tag assets.
+
+## Important limits
+
+This is **not a completed official catalogue-wide tag audit**. The app downloads its community/public card text at runtime; individual match results are heuristic and can be incomplete or wrong. The bundled ten-card CSV is an illustrative reference, not an authoritative validated database. Full catalogue-wide verification and replacement of the old 27 strategic roles in Deck Doctor are **not included**. The existing v1.35 Deck Doctor and generator use their previous legacy role logic.
+
+## Upgrade
+
+1. **Export a JSON collection backup** from your installed app before updating.
+2. Extract the ZIP and replace the files in your existing GitHub Pages repository, preserving your established URL and storage origin.
+3. Commit and let GitHub Pages deploy, then reopen your installed web app. **Do not clear site storage or uninstall before backing up.**
+4. Go to **Deck Workshop → Riftbound Tags**. Confirm a loaded card shows matched effects if usable ability text exists. Create a deck or edit a homepage crop, refresh, and verify it is saved.
+
+## QA caveat
+
+JavaScript syntax, tag classifier tests, existing Node regressions, and an isolated Chromium mobile UI smoke test passed. The browser execution environment blocked local URL navigation; the Chromium test injects the actual application scripts into a blank document with a temporary localStorage shim. It **does not substitute for verifying actual Android installation, real browser reload, cache updates, or live remote feeds on your device**. See `QA-REPORT-v1.35.1.md`.
+
+---
+
 # RiftArmoury v1.35 — Advanced Synergy & Deck Intelligence (Full App)
 
 This **complete v1.35 update** extends v1.34.2. All original app files, locked logo/icons, navy-blue theme, scanner, printings, Rune galleries, existing allocation workflows, intelligent deck generation, Deck Doctor, online TXT adaptations, homepage artwork manager, and the **v1.34.2 storage-quota repair** remain included.
