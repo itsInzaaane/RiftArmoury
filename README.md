@@ -1,3 +1,26 @@
+# RiftArmoury v1.35.2 — Unified Riftbound Strategic Roles
+
+This is the complete GitHub Pages/PWA application release built on v1.35.1. The old 27 generic roles have been replaced in the **running app** with the 56 Riftbound-specific effect roles across seven categories. The old classification JavaScript is no longer loaded; original *user data* is retained for migration and backup compatibility.
+
+## New in v1.35.2
+
+- One shared role API throughout Card Details, the grouped Edit Roles interface, Deck Workshop, Synergy Explorer, deck comparison, Deck Doctor, deck generation, and online adaptation.
+- Search the Strategic Roles Explorer by collector code, card name, role/category, domain, type, known Energy cost and data/migration status.
+- Review role evidence, manual additions/removals, missing ability text, legacy 27-role records awaiting manual interpretation, and changes suggested by refreshed card text.
+- Safe migration: only **Card Draw, Direct Damage, Healing, Cost Reduction, Unit Generation** transfer directly from older manually selected roles. Broad roles such as Synergy, Removal, Late Game, and Tempo must be reviewed. Existing legacy data is never deleted.
+- New role settings live inside the existing local JSON backup under `cardInsights.<card identity>.riftboundRolesV1352`; compatible printings share card identity while retaining exact artwork/collector code.
+- Saving and resetting roles verifies localStorage writes. A rejected storage write must not confirm success or destroy the previous role settings.
+- Negative Might effects no longer receive false-positive Might Buff suggestions.
+- Original blue logo/theme, scanner, collection, homepage artwork, optional Bulk allocation, deck history and older v1.34.2 storage protection preserved.
+
+**Install:** Back up your inventory via **Export JSON** first; extract the ZIP and replace the files in your existing GitHub Pages repository. Keep the same site origin and do **not** clear site data. After deploying, check that your decks, allocations, homepage crop and manual roles remain after refresh. Check **Deck Workshop → Strategic Roles** to review ambiguous old role assignments.
+
+**Verification:** See `QA-REPORT-v1.35.2.md`. Testing was with offline synthetic card-data fixtures, including isolated Chromium browser reload simulations, not a live Android deployment or a full audit of the remote card catalogue. This is a heuristic role system, not official Riftbound rulings.
+
+---
+
+## Previous v1.35.1 release notes (historical)
+
 # RiftArmoury v1.35.1 — Riftbound-specific Card Tag Explorer
 
 **Additive update over the complete v1.35 build.** This release retains the existing visual design, scanning, inventory, saved decks, physical allocations, art manager and v1.34.2 verified saving logic.

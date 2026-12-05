@@ -8,7 +8,7 @@ import re
 from playwright.sync_api import sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 HTML=re.sub(r'<link[^>]*>','',re.sub(r'<script[^>]*>.*?</script>','',(ROOT/'index.html').read_text(),flags=re.S))
-SCRIPTS=['cache-store-v1342.js','app.js','features-v121.js','features-v132.js','costs-v1331.js','roles-v1333.js','features-v133.js','features-v134.js']
+SCRIPTS=['cache-store-v1342.js','app.js','features-v121.js','features-v132.js','costs-v1331.js','riftbound-tags-v1351.js','roles-v1352.js','features-v133.js','features-v134.js']
 STYLES=['styles.css','features-v121.css','features-v132.css','features-v133.css','features-v134.css']
 
 QUOTA_IMPL='''(init) => {

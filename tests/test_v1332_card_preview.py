@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     }""")
     for style in ('styles.css','features-v121.css','features-v132.css','features-v133.css'):
         page.add_style_tag(content=(ROOT/style).read_text())
-    for script in ('app.js','features-v121.js','features-v132.js','costs-v1331.js','roles-v1333.js','features-v133.js'):
+    for script in ('app.js','features-v121.js','features-v132.js','costs-v1331.js','riftbound-tags-v1351.js','roles-v1352.js','features-v133.js'):
         page.add_script_tag(content=(ROOT/script).read_text())
     assert not errs, errs
     data=page.evaluate("""() => {
@@ -64,7 +64,7 @@ with sync_playwright() as pw:
     # Button for Edit Tags opens that editor and not an image preview.
     page.locator('.rv133-annotation-row [data-action="rv133-note"]').click()
     assert page.evaluate('ui.modal?.type')=='rv133-note-editor'
-    assert page.locator('[data-rv1333-role]').count()==27
+    assert page.locator('[data-rv1333-role]').count()==56
     assert page.locator('.art-preview-dialog').count()==0
     page.locator('[data-action="rv133-cancel"]').click()
     # Tapping a candidate opens artwork; Review opens swap dialog separately.
@@ -104,7 +104,7 @@ with sync_playwright() as pw:
     assert after['notes']==0,after
     assert after['tab']=='workshop',after
     assert after['dataKey']=='riftvault-local-v1',after
-    assert after['version']=='1.33.4',after
+    assert after['version']=='1.35.2',after
     assert not errs,errs
     browser.close()
 print('PASS: full card art preview, independent Edit tags and Review, live-filtered candidates, mobile Back, keyboard, no ownership/deck changes')

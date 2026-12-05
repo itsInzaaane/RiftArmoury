@@ -10,11 +10,11 @@
  const C=o=>JSON.parse(JSON.stringify(o));
  const X=['Legend','Champion','MainDeck','Battlefields','Runes','Sideboard'];
  const styleWeights={
-  aggro:{'Early Pressure':8,'Aggro Support':7,'Tempo':6,'Direct Damage':5,'Combat Buff':4,'Card Draw':2,'Battlefield Control':3},
-  midrange:{'Midgame Threat':8,'Removal':5,'Card Draw':4,'Defence':3,'Synergy':5,'Utility':3,'Battlefield Control':4},
-  control:{'Defence':7,'Removal':8,'Counterplay':6,'Card Draw':6,'Disruption':5,'Late Game':4,'Protection':3},
-  combo:{'Combo Enabler':9,'Combo Payoff':8,'Synergy':7,'Card Draw':6,'Recursion':5,'Cost Reduction':4},
-  balanced:{'Early Pressure':4,'Midgame Threat':4,'Late Game':3,'Card Draw':6,'Removal':6,'Defence':4,'Synergy':4,'Utility':3,'Battlefield Control':4}
+  aggro:{'Conquer Trigger':7,'Friendly Movement':6,'Might Buff':6,'Direct Damage':6,'Unit Generation':5,'Cost Reduction':4,'Card Draw':3,'Battlefield Control':5},
+  midrange:{'Battlefield Control':7,'Unit Generation':5,'Unit Removal':6,'Might Buff':5,'Card Draw':5,'Target Protection':4,'Friendly Movement':4},
+  control:{'Unit Removal':8,'Banish':7,'Damage Prevention':6,'Target Protection':6,'Card Draw':7,'Forced Movement':5,'Opponent Discard':5,'Rune Refresh':4},
+  combo:{'Card Filtering':7,'Card Draw':8,'Deck Search':8,'Cost Reduction':7,'Play From Trash':7,'Discard Payoff':5,'Empowered Payoff':6,'Spellcast Payoff':6},
+  balanced:{'Card Draw':7,'Unit Removal':6,'Battlefield Control':6,'Might Buff':4,'Rune Refresh':5,'Unit Generation':5,'Target Protection':4,'Cost Reduction':4}
  };
  const priorities={overall:'Overall improvement',aggressive:'More aggressive',defensive:'Stronger defence',consistent:'Better consistency',synergy:'Improve synergy',late:'Stronger late game',battlefield:'Battlefield control'};
  const goalStyle={overall:'balanced',aggressive:'aggro',defensive:'control',consistent:'balanced',synergy:'combo',late:'control',battlefield:'midrange'};
@@ -38,21 +38,7 @@
  function cost(name,key,entry){const c=window.RiftArmouryAutoCosts?.lookup(name,entry);return c&&Number.isFinite(Number(c[key]))&&c[key]!==null?Number(c[key]):null;}
  function roles(name){return RA?.details(name)?.selected||[];}
  function record(name,entry){return RA?.lookup(name,entry)||null;}
- function extRoles(name,deck,style='balanced'){
-   const found=new Set(roles(name)),g=cardGroup(name),p=g?.defaultPrint,energy=cost(name,'energy');
-   const source=record(name),text=source?.text||'';
-   if(p&&N(p.type).includes('unit')){
-     // Cost is weak evidence; require a meaningful ability or offensive stat.
-     const might=Number(p.might??priceRecord(p)?.might);
-     if(energy!==null&&energy<=2&&(might>=3||/attack|accelerate|assault/i.test(text)))found.add('Early Pressure');
-     if(energy!==null&&energy>=3&&energy<=5&&(might>=4||/attack|damage|ready/i.test(text)))found.add('Midgame Threat');
-     if(energy!==null&&energy>=6&&(/for each|whenever|repeat|additional|draw|damage/i.test(text)||might>=7))found.add('Late Game');
-   }
-   if(/when(?:ever)? (?:a|your|you) (?:unit|card|attack)/i.test(text)&&deck)found.add('Synergy');
-   if(/(?:each|every) (?:time|unit|spell|card)|for each/i.test(text)&&/(?:gain|deal|draw|create|play)/i.test(text))found.add('Combo Payoff');
-   if(/(?:move|ready|return|play again|costs? less)/i.test(text)&&style==='aggro')found.add('Tempo');
-   return [...found];
- }
+ function extRoles(name,deck,style='balanced'){return roles(name);}
  function confidence(name){const found=RA?.details(name);const r=record(name);return r?.text?'Ability text available':found?.selected.length?'Manual roles recorded':'Ability text missing / unverified';}
  function pool(){return all().map(g=>({name:g.name,card:g.printings.find(p=>!p.isVariant&&!p.isAltArt)||g.defaultPrint}));}
  function deckFrom(entries,name='Draft'){return {id:'draft',name,entries:C(entries),allocations:{}};}
@@ -85,9 +71,9 @@
    const rr=extRoles(name,deck,style),energy=cost(name,'energy'),power=cost(name,'power');
    let score=0;const reasons=[];const weights=styleWeights[style]||styleWeights.balanced;
    for(const role of rr){const w=weights[role]||0;if(w){score+=w;reasons.push(role);}}
-   if(focus==='synergy'&&rr.includes('Synergy'))score+=3;
+   if(focus==='synergy'&&(['Discard Payoff','Spellcast Payoff','Empowered Payoff','Conquer Trigger','Hold Trigger'].some(x=>rr.includes(x))))score+=3;
    if(focus==='consistency'&&rr.includes('Card Draw'))score+=3;
-   if(focus==='flexibility'&&(['Utility','Counterplay'].some(x=>rr.includes(x))))score+=3;
+   if(focus==='flexibility'&&(['Unit Removal','Damage Prevention','Target Protection','Card Filtering'].some(x=>rr.includes(x))))score+=3;
    if(energy!==null){score+=style==='aggro'?Math.max(0,6-energy):style==='control'?Math.min(energy,5)/3:Math.max(0,4-Math.abs(3-energy));}
    if(power!==null&&power>3)score-=Math.min(4,power-3);
    if(!record(name)?.text)score-=3;
@@ -131,8 +117,8 @@
        const en=cand.rank.energy,bucket=en===null?-1:Math.min(4,en<=1?0:en-1);
        let score=cand.rank.score+Math.min(4,ratios[bucket]||0)- (bucket>=0?countAt[bucket]*1.7:unknownCount*2+7) - curr*1.2;
        if(variant==='aggressive'&&en!==null)score+=Math.max(0,5-en);
-       if(variant==='synergy'&&cand.rank.roles.includes('Synergy'))score+=3;
-       if(variant==='balanced'&&['Card Draw','Removal','Defence'].some(r=>cand.rank.roles.includes(r)))score+=1;
+       if(variant==='synergy'&&['Discard Payoff','Spellcast Payoff','Empowered Payoff'].some(r=>cand.rank.roles.includes(r)))score+=3;
+       if(variant==='balanced'&&['Card Draw','Unit Removal','Damage Prevention'].some(r=>cand.rank.roles.includes(r)))score+=1;
        if(nTotal()>4 && score>=max-9)score+=window.RiftArmoury135?.newCardSynergy(draft,cand.name,7)||0;
        if(score>max){max=score;selected=cand;}
      }
@@ -163,11 +149,13 @@
  function deckContents(deck,editable=false,withWhy=false){if(!deck)return '';
    return X.map(section=>{const lines=deck.entries.filter(e=>e.section===section);return `<section class="rv134-section"><div class="row-between"><strong>${S(SECTION_LABEL[section])}</strong><span class="muted micro">${total(deck,section)}</span></div>${lines.length?lines.map(e=>`<div class="rv134-deck-row">${previewCard(e.name)}<div class="rv134-deck-name"><strong>${S(e.name)}</strong><small>${S(e.code||'')}${e.section==='MainDeck'?' · '+S(roles(e.name).slice(0,2).join(', ')||confidence(e.name)):''}</small></div><span class="rv134-qty">×${e.required}</span>${editable&&section==='MainDeck'?`<button class="btn btn-small btn-ghost" data-action="rv134-lock" data-name="${S(e.name)}">${workshop.locks.has(N(e.name))?'🔒 Locked':'Lock'}</button>`:''}${withWhy&&['MainDeck','Champion'].includes(section)?`<button class="btn btn-small btn-ghost" data-action="rv134-why" data-name="${S(e.name)}">Why?</button>`:''}</div>`).join(''):'<span class="muted micro">Empty</span>'}</section>`;}).join('');
  }
- function explain(deck,name,style='balanced'){const w=weighted(name,style,workshop.focus,deck);return `${w.reasons.length?'Supports '+w.reasons.slice(0,4).join(', '):'No strongly verified strategy-role match'}${w.energy!==null?' · '+w.energy+' Energy':''}${w.power!==null?' · '+w.power+' Power':''}. ${confidence(name)}. ${window.RiftArmoury135?.cardImpact(deck,name)||''}`;}
+ function explain(deck,name,style='balanced'){const w=weighted(name,style,workshop.focus,deck);return `${w.reasons.length?'Supports '+w.reasons.slice(0,4).join(', '):'No matching Riftbound effect-role priority'}${w.energy!==null?' · '+w.energy+' Energy':''}${w.power!==null?' · '+w.power+' Power':''}. ${confidence(name)}. ${window.RiftArmoury135?.cardImpact(deck,name)||''}`;}
  function strategyGuide(deck,style){const {roleCounts}=stats(deck);const high=[...roleCounts].sort((a,b)=>b[1]-a[1]).slice(0,5);
    const has=r=>roleCounts.get(r)||0;
-   const late=has('Late Game'),early=has('Early Pressure');
-   return `<div class="rv134-strategy"><strong>Proposed game plan · ${S(style)}</strong><p>Early: ${early?`Use ${early} early-pressure role instances to contest objectives.`:'Early pressure is uncertain; review low-cost units.'} Midgame: aim to maintain battlefield presence with the listed interaction and support cards. Late: ${late?`Look for value from ${late} late-game role instances.`:'Review how the deck closes longer games.'}</p><p><strong>Most detected functions:</strong> ${S(high.map(([r,n])=>r+' ('+n+')').join(' · ')||'Insufficient card text to rank roles')}.</p><small>Role counts include multi-role cards. This is a heuristic guide, not an AI-generated match prediction.</small></div>`;
+   const scoring=has('Conquer Trigger')+has('Hold Trigger')+has('Battlefield Control');
+   const hand=has('Card Draw')+has('Card Filtering');
+   const interaction=has('Unit Removal')+has('Banish')+has('Might Buff')+has('Target Protection');
+   return `<div class="rv134-strategy"><strong>Proposed game plan · ${S(style)}</strong><p>Battlefields: ${scoring?`${scoring} role instances relate to conquer, hold or controlling objectives.`:'No scoring-specific effects identified; review your units and battlefield plan.'} Hand: ${hand?`${hand} roles support card access.`:'Card access cannot yet be verified.'} Interaction: ${interaction?`${interaction} offensive or defensive interaction role instances are recognised.`:'Interaction coverage may be incomplete.'}</p><p><strong>Most detected Riftbound effects:</strong> ${S(high.map(([r,n])=>r+' ('+n+')').join(' · ')||'Insufficient ability text to classify roles')}.</p><small>Role instances are not card counts; one card can have multiple roles. Contextual early/late-game strength cannot be reliably inferred from roles alone.</small></div>`;
  }
  function summary(deck,style){const st=stats(deck);return `<div class="rv134-metrics"><div><b>${total(deck,'MainDeck')+total(deck,'Champion')}/40</b><small>Main + Champion</small></div><div><b>${total(deck,'Runes')}/12</b><small>Runes</small></div><div><b>${total(deck,'Battlefields')}/3</b><small>Battlefields</small></div><div><b>${st.roleCounts.size}</b><small>Role types</small></div></div>${statusPanel(deck)}<div class="rv134-two"><div class="panel"><h3>Energy Curve</h3>${curve(st.en,'Energy')}</div><div class="panel"><h3>Power Requirements</h3>${curve(st.pw,'Power')}</div></div>${strategyGuide(deck,style)}`;}
  function chooseLegendOptions(){return all().filter(g=>N(g.defaultPrint.type)==='legend').sort((a,b)=>a.name.localeCompare(b.name));}
@@ -228,7 +216,7 @@
    if(match)match.required++;else deck.entries.push(entry('MainDeck',candidate.name,1));return true;
  }
  function doctorView(){const deck=selectableDeck();return `${sectionTitle('Deck Doctor','Overall improvement is the default; analysis is independent of your card ownership.')}${!deck?'<div class="empty">Create a deck first.</div>':`<div class="panel rv134-controls">${deckSelect()}<div class="rv134-two"><label class="form-field"><span>Improvement goal</span><select class="select rv134-full" id="rv134-goal">${Object.entries(priorities).map(([v,t])=>`<option value="${v}" ${v===workshop.goal?'selected':''}>${t}</option>`).join('')}</select></label><label class="form-field"><span>Maximum one-card swaps</span><input class="input" id="rv134-max" type="number" min="1" max="12" value="${workshop.maxChanges}"></label></div><p class="muted small">Lock cards you want to keep. Locked cards won't be proposed for removal.</p>${deck.entries.filter(e=>e.section==='MainDeck').slice(0,60).map(e=>`<label class="rv134-check"><input type="checkbox" data-lock="${S(e.name)}" ${workshop.locks.has(N(e.name))?'checked':''}>Keep ${S(e.name)} (×${e.required})</label>`).join('')}<button data-action="rv134-diagnose" class="btn btn-primary">◈ Analyse and propose improvements</button></div>
-   <section class="rv134-result"><h3>Current deck assessment</h3>${summary(deck,goalStyle[workshop.goal])}<p class="muted small">v1.35 evaluates individual roles alongside evidence-linked interactions. Missing ability text and potential timing restrictions remain uncertain. Explore pairings under <strong>Synergy Explorer</strong>.</p></section>${workshop.compare?reviewChanges():''}`}`;}
+   <section class="rv134-result"><h3>Current deck assessment</h3>${summary(deck,goalStyle[workshop.goal])}<p class="muted small">v1.35.2 evaluates Riftbound effect roles alongside evidence-linked interactions. Missing ability text and potential timing restrictions remain uncertain. Explore pairings under <strong>Synergy Explorer</strong>.</p></section>${workshop.compare?reviewChanges():''}`}`;}
  function reviewChanges(){const c=workshop.compare;if(!c)return '';
    return `<section class="rv134-result"><div class="row-between wrap"><h3>Review proposed changes</h3><button data-action="rv134-save-proposal" class="btn btn-primary">Save revised copy</button></div>${c.changes.length?c.changes.map((x,i)=>`<div class="rv134-change"><strong>Suggestion ${i+1}</strong><div class="rv134-two"><div>− ${S(x.from)}${previewCard(x.from)}</div><div>+ ${S(x.to)}${previewCard(x.to)}</div></div><p class="muted small">${S(x.reason)}</p><label class="rv134-check"><input data-change="${i}" type="checkbox" ${x.accepted?'checked':''}>Accept this suggestion</label></div>`).join(''):'<div class="info-note">No supported improvement was found from the currently available card data and selected constraints. Nothing will be changed.</div>'}<button data-action="rv134-apply-changes" class="btn btn-ghost">Update proposed revision</button>${c.proposal?`${summary(c.proposal,goalStyle[workshop.goal])}<div class="rv134-cards">${deckContents(c.proposal)}</div>`:''}</section>`;
  }
@@ -321,8 +309,8 @@
    const name=ui.modal.name,g=cardGroup(name),p=g?.defaultPrint,deck=workshop.draft||selectableDeck(),w=weighted(name,workshop.style,workshop.focus,deck),
      isExcluded=workshop.exclusions.has(N(name)),v=p&&deck?legal(deck,p,'MainDeck',1):null;
    const reasons=[isExcluded?'Excluded by your preference.':'',v&&!v.ok?'Rules check: '+v.reasons.join(' · '):'',
-     'Roles: '+(w.roles.join(', ')||'No confirmed roles'),`Energy ${w.energy??'Unknown'} · Power ${w.power??'Unknown'}`,
-     confidence(name),`Strategy fit: ${w.reasons.join(', ')||'No high-confidence role match'}`,`v1.35 card relationships: ${window.RiftArmoury135?.cardImpact(deck,name)||'Unavailable'}`].filter(Boolean);
+     'Riftbound roles: '+(w.roles.join(', ')||'No confirmed roles'),`Energy ${w.energy??'Unknown'} · Power ${w.power??'Unknown'}`,
+     confidence(name),`Strategy fit: ${w.reasons.join(', ')||'No matching effect-role priority'}`,`v1.35 card relationships: ${window.RiftArmoury135?.cardImpact(deck,name)||'Unavailable'}`].filter(Boolean);
    document.getElementById('modal-root').innerHTML=modalShell('Why this card?',name,
      `<p class="muted small">${ui.modal.from==='rejected'?'Why this card may be excluded or ranked lower:':'Why this card may be useful:'}</p>${p?`<div class="rv134-why-art">${cardArt(p)}</div>`:''}${reasons.map(x=>`<p class="muted small">• ${S(x)}</p>`).join('')}<p class="muted micro">These explanations are heuristic. Unknown information is not inferred.</p>`,
      '<button class="btn btn-primary" data-action="rv134-close-why">Close</button>',true);return;

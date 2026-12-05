@@ -84,18 +84,18 @@
    return {outputs:uniq(outputs),triggers:uniq(triggers),opponentEvents,ambiguous,constraints,available:true,clauses:clauses.length};
  }
  const strategicPairs=[
-  ['Early Pressure','Aggro Support','Early pressure benefits from offensive support'],
-  ['Movement / Repositioning','Battlefield Control','Movement may support battlefield positioning'],
-  ['Unit Generation','Battlefield Control','Extra units may support battlefield presence'],
-  ['Protection','Late Game','Protection may help preserve late-game threats'],
-  ['Card Draw','Combo Enabler','Card access may help assemble combo pieces'],
-  ['Card Draw','Combo Payoff','Card access may help find combo payoffs'],
-  ['Resource Support','Late Game','Resource support may enable higher-impact plays'],
-  ['Power Support','Late Game','Power support may ease later Power demands'],
-  ['Removal','Battlefield Control','Interaction may make battlefields easier to contest'],
-  ['Defence','Battlefield Control','Defensive tools may help maintain battlefield control'],
-  ['Combat Buff','Early Pressure','Combat buffs may strengthen early units'],
-  ['Combo Enabler','Combo Payoff','The roles suggest a possible combo, but printed triggers still need verification'],
+  ['Friendly Movement','Battlefield Control','Movement may support battlefield positioning'],
+  ['Unit Generation','Battlefield Control','Additional units may support battlefield presence'],
+  ['Target Protection','Hold Trigger','Protection may help a unit keep holding a battlefield'],
+  ['Card Draw','Discard Payoff','Card access may help enable discard-dependent actions'],
+  ['Card Filtering','Deck Search','Card selection may support assembling combinations'],
+  ['Rune Refresh','Cost Reduction','Resource access may make consecutive plays easier'],
+  ['Unit Removal','Conquer Trigger','Removing threats may help enable a Conquer trigger'],
+  ['Damage Prevention','Hold Trigger','Damage prevention may help hold objectives'],
+  ['Might Buff','Conquer Trigger','Might buffs may assist combat to conquer a battlefield'],
+  ['Self Discard','Discard Payoff','Self-discard may trigger discard payoffs if wording and timing align'],
+  ['Unit Generation','Recruit Support','Created units may support Recruit-focused effects if their types match'],
+  ['Gear / Equip','Gear Payoff','Gear use may enable gear-related payoffs']
  ];
  function makeProfile(input){
   const card=input||{},roles=Array.isArray(card.roles)?[...new Set(card.roles)]:[];
@@ -126,7 +126,7 @@
   // what a partner does. Temporal restrictions still need manual review.
   for(const [restrictor,other] of [[a,b],[b,a]])for(const rule of restrictor.parsed.constraints){
    const clashes=rule.type==='no_spell'?norm(other.type)==='spell'||other.parsed.outputs.some(x=>x.type==='play_spell'):
-     rule.type==='no_attack'?(other.roles.includes('Aggro Support')||other.roles.includes('Early Pressure')):false;
+     rule.type==='no_attack'?(other.parsed.triggers.some(x=>x.type==='attack')||other.roles.includes('Might Buff')||other.roles.includes('Conquer Trigger')):false;
    if(clashes)result.push({type:'conflict',confidence:'conditional',score:-3,from:restrictor.name,to:other.name,signal:rule.type,
     why:`${restrictor.name} appears to restrict an action ${other.name} may need. Verify the duration and exact card wording.`,
     evidence:[rule.evidence,other.text.slice(0,130)||other.roles.join(', ')],source:[restrictor.source,other.source]});
@@ -162,7 +162,7 @@
    const byCard=new Map();for(const link of links.filter(x=>x.score>0)){byCard.set(norm(link.from),(byCard.get(norm(link.from))||0)+link.weightedScore);byCard.set(norm(link.to),(byCard.get(norm(link.to))||0)+link.weightedScore);}
    const weak=profiles.filter(p=>!byCard.get(norm(p.name))).map(p=>p.name);
    const concerns=[];
-   if(costs.expensive>8&&!profiles.some(p=>p.roles.some(r=>['Resource Support','Ramp / Acceleration','Cost Reduction'].includes(r))))
+   if(costs.expensive>8&&!profiles.some(p=>p.roles.some(r=>['Rune Channel','Rune Refresh','Cost Reduction','Energy Gain'].includes(r))))
      concerns.push('Several six-or-more Energy cards are present without detected resource-acceleration support. Check curve consistency.');
    if(links.some(x=>x.type==='conflict'))concerns.push('Potential printed-text conflicts detected. Review affected cards and effect durations.');
    return {links:links.slice(0,150),allLinks:links,chains,concerns,profiles,roleCounts,

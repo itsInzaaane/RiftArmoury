@@ -129,7 +129,7 @@
       const energy=costInfo(requirementName(e),'energy',e),power=costInfo(requirementName(e),'power',e);
       const label=energy.source==='auto'||power.source==='auto'?'Auto':energy.source==='manual'||power.source==='manual'?'Manual fallback':'Not found';
       const contents=`<span class="rv133-small-art">${cardArt(p||{})}</span><span class="rv133-annotation-info"><strong>${safe(requirementName(e))}</strong><small>${safe(SECTION_LABEL[e.section])} · ×${Number(e.required)||0} · ${safe(roleName(requirementName(e)))}</small><small>Energy ${energy.value??'Unknown'} · Power ${power.value??'Unknown'} · ${safe(label)}${note.note?' · '+safe(note.note):''}</small><small class="rv133-view-hint">Tap to view card</small></span>`;
-      return `<div class="rv133-annotation-row">${workshopCardPreview(p,requirementName(e),contents)}<button type="button" class="btn btn-small btn-ghost" data-action="rv133-note" data-name="${safe(requirementName(e))}" data-printing="${safe(p?.id||'')}">Edit tags</button></div>`;
+      return `<div class="rv133-annotation-row">${workshopCardPreview(p,requirementName(e),contents)}<button type="button" class="btn btn-small btn-ghost" data-action="rv133-note" data-name="${safe(requirementName(e))}" data-printing="${safe(p?.id||'')}">Edit roles</button></div>`;
     }).join('')||'<p class="muted small">Add Main Deck cards to annotate roles and costs.</p>'}</div>`;
   }
   function candidateEvaluation(deck,source,candidate){
@@ -181,8 +181,8 @@
     const deck=chooseDeckId();
     return `<div class="row-between wrap mb24"><div><div class="eyebrow">RIFTARMOURY · DECK TOOLS</div><h2>Deck Workshop</h2><p class="muted small">Local-first deck analysis, automatic resource curves, multi-role card tags and safe decklist revisions.</p></div><button class="btn btn-primary" data-action="rv133-new-deck">＋ Start new deck</button></div>
     ${!state.decks.length?'<div class="panel rv133-empty-note"><h3>No decks yet</h3><p>Create an empty deck, select your Legend, and add cards from the legal card catalogue.</p><button class="btn btn-primary" data-action="rv133-new-deck">Create first deck</button></div>':`<div class="panel mb18"><div class="row-between wrap"><label class="form-field rv133-deck-picker"><span>Analyse saved deck</span><select class="select" id="rv133-deck-select">${state.decks.map(d=>`<option value="${safe(d.id)}" ${d.id===deck.id?'selected':''}>${safe(d.name)}</option>`).join('')}</select></label><button class="btn btn-ghost" data-action="rv133-open-deck">Open decklist ↗</button></div><p class="muted small">${safe(legendLabel(deck))}</p></div>
-    ${overviewMetrics(deck)}<div class="rv133-panels"><section class="panel"><h3>Resource curve</h3>${costChart(deck)}</section><section class="panel"><h3>Card roles</h3>${roleChart(deck)}</section></div>
-    <section class="panel mb18"><div class="row-between wrap"><h3>Card roles and notes</h3><span class="muted micro">Automatic suggestions · Editable card roles</span></div>${entryRows(deck)}</section>
+    ${overviewMetrics(deck)}<div class="rv133-panels"><section class="panel"><h3>Resource curve</h3>${costChart(deck)}</section><section class="panel"><h3>Riftbound Strategic Roles</h3>${roleChart(deck)}</section></div>
+    <section class="panel mb18"><div class="row-between wrap"><h3>Riftbound Strategic Roles and notes</h3><span class="muted micro">Automatic suggestions · Editable card roles</span></div>${entryRows(deck)}</section>
     <section class="panel mb18"><div class="row-between wrap"><h3>Smart card substitutions</h3><span class="pill">Legend-aware</span></div>${swapView(deck)}</section>
     <section class="panel mb18 rv133-history">${historyList(deck)}</section>`}`;
   }
@@ -204,19 +204,21 @@
     const art=card?.id?`<button type="button" class="rv1334-editor-art" data-action="image-preview" data-id="${safe(card.id)}" aria-label="Enlarge ${safe(name)} card artwork">${cardArt(card)}<span class="rv1334-zoom-label">⌕ Tap card to zoom</span></button>`
       :'<div class="rv1334-editor-art rv1334-editor-noart"><span>Card artwork unavailable</span></div>';
     const artTop=`<div class="rv1334-card-header">${art}<div class="rv1334-card-identity"><strong>${safe(card?.name||name)}</strong><span>${safe(card?.code||'Printing unknown')}${card?.setName?' · '+safe(card.setName):''}</span></div></div>`;
-    const roleGroups=roleApi.groups.map(g=>`<fieldset class="rv1333-role-group"><legend>${safe(g.name)}</legend><div class="rv1333-role-grid">${g.roles.map(role=>{
+    const roleGroups=roleApi.groups.map(g=>`<details class="rv1333-role-group rv1352-role-group" ${g.roles.some(r=>info.selected.includes(r))?'open':''}><summary>${safe(g.name)} · ${g.roles.length} roles</summary><div class="rv1333-role-grid">${g.roles.map(role=>{
       const match=info.automatic.find(x=>x.role===role);
-      return `<label class="rv1333-role-check"><input type="checkbox" data-rv1333-role="${safe(role)}" ${info.selected.includes(role)?'checked':''}/><span>${safe(role)}${match?'<small>Suggested · '+safe(match.evidence)+'</small>':''}</span></label>`;
-    }).join('')}</div></fieldset>`).join('');
+      return `<label class="rv1333-role-check"><input type="checkbox" data-rv1333-role="${safe(role)}" ${info.selected.includes(role)?'checked':''}/><span>${safe(role)}${match?'<small>Auto · '+safe(match.confidence)+' · '+safe(match.evidence)+'</small>':''}</span></label>`;
+    }).join('')}</div></details>`).join('');
     const status=source.status==='loading'?'Loading card abilities…':
      info.source==='unknown'?(source.count?'No matching ability text for this card yet. You can still select roles manually.':'Ability text unavailable. Connect to the internet and refresh.'):
      info.automatic.length?`${info.automatic.length} automatic ${info.automatic.length===1?'suggestion':'suggestions'} from card text`:
      'Card text found, but no reliable automatic role match';
-    return modalShell('Edit strategic roles',name,`${artTop}
-    <p class="muted small">Choose any combination of roles. Your selections are shared between Inventory and Deck Workshop, and manual edits take priority.</p>
+    const migration=info.legacy.length?`<details class="rv1352-migration" ${info.needsReview?'open':''}><summary>Legacy role migration · ${info.legacy.length} previous manual selections ${info.needsReview?'· review needed':''}</summary><p class="muted small">Old 27-role settings are retained in your backup. Only exact equivalents are suggested automatically; other meanings must be chosen manually.</p>${info.legacy.map(x=>`<div class="rv1352-legacy-row"><span>${safe(x.old)}</span><span>${safe(x.to?'→ '+x.to:'Needs manual selection')}</span></div>`).join('')}</details>`:'';
+    const autoDiff=info.change&&(info.change.added.length||info.change.removed.length)?`<div class="rv1352-diff"><b>Automatic roles changed since your last edit:</b> Added ${safe(info.change.added.join(', ')||'none')} · Removed ${safe(info.change.removed.join(', ')||'none')}. Your manual choices are preserved.</div>`:'';
+    return modalShell('Edit Riftbound Strategic Roles',name,`${artTop}
+    <p class="muted small">Choose any combination of the 56 Riftbound Strategic Roles. Manual edits apply to this card identity across printings and decks. Old roles are retained for safe migration.</p>
     <div class="rv133-auto-cost-pill"><strong>⚡ Energy ${energy.value??'Unknown'} · ◆ Power ${power.value??'Unknown'}</strong><small>${auto?'Automatically matched to card data':energy.source==='manual'||power.source==='manual'?'Older manually recorded fallback':'Waiting for catalogue values'}</small></div>
     <div class="rv1333-role-status"><span id="rv1334-ability-status" aria-live="polite">${safe(status)}</span><button type="button" class="btn btn-small btn-ghost" data-action="rv133-refresh-roles">↻ Refresh suggestions</button></div>
-    ${roleGroups}<p class="muted micro">Suggestions are best-effort matches to printed effects, not AI or official rulings. Contextual roles such as Synergy and Late Game still require judgement.</p>
+    ${migration}${autoDiff}${roleGroups}<p class="muted micro">56 Riftbound-specific roles grouped by mechanics. Suggested matches come from available card text, not official rulings. Contextual deck strategy is shown separately.</p>
     ${!auto?`<details class="rv133-manual-fallback"><summary>Fallback only: enter printed costs if catalogue unavailable</summary><div class="rv133-note-costs"><label class="form-field"><span>Energy</span><input class="input" type="number" min="0" max="20" id="rv133-note-energy" value="${costNumber(note.energy)??''}" placeholder="Unknown"></label><label class="form-field"><span>Power</span><input class="input" type="number" min="0" max="20" id="rv133-note-power" value="${costNumber(note.power)??''}" placeholder="Unknown"></label></div></details>`:''}
     <label class="form-field"><span>Personal strategy note</span><textarea class="input" id="rv133-note-text" rows="3" maxlength="500" placeholder="Optional: how this card fits your strategy">${safe(note.note||'')}</textarea></label>`,
     '<button class="btn btn-ghost" data-action="rv133-cancel">Cancel</button><button class="btn btn-ghost" data-action="rv133-reset-roles">Reset to suggestions</button><button class="btn btn-primary" data-action="rv133-save-note">Save roles</button>',true);
@@ -290,12 +292,12 @@
       document.getElementById('modal-root').innerHTML=restoreDialog(d,snapshot);
     }else {
       originalModal();
-      if(ui.modal?.type==='card'||ui.modal?.type==='printing-detail'){
+      if(ui.modal?.type==='printing-detail'){
         const root=document.getElementById('modal-root'),name=ui.modal.name||getMeta(ui.modal.id)?.name;
         const content=root.querySelector('.modal-content');
         if(content&&!content.querySelector('.rv1333-inventory-roles')){
           const block=document.createElement('section');block.className='rv1333-inventory-roles';
-          block.innerHTML=`<div class="row-between wrap"><h3>Strategic roles</h3><button type="button" class="btn btn-small btn-primary" data-action="rv133-edit-from-detail" data-name="${safe(name)}" data-printing="${safe(ui.modal.printingId||ui.modal.id||'')}">Edit tags</button></div>${window.RiftArmouryRoles.renderBadges(name)}<p class="muted micro">Shared across all copies and decks. Automatic suggestions come from card text, with your edits taking priority.</p>`;
+          block.innerHTML=`<div class="row-between wrap"><h3>Riftbound Strategic Roles</h3><button type="button" class="btn btn-small btn-primary" data-action="rv133-edit-from-detail" data-name="${safe(name)}" data-printing="${safe(ui.modal.printingId||ui.modal.id||'')}">Edit roles</button></div>${window.RiftArmouryRoles.renderBadges(name)}<p class="muted micro">Shared across all copies and decks. Automatic suggestions come from card text, with your edits taking priority.</p>`;
           const before=[...content.children].find(x=>x.matches('h3.mt24'));
           content.insertBefore(block,before||null);
         }
@@ -328,7 +330,7 @@
     if(action==='rv133-open-deck'){if(deck){ui.tab='decks';ui.deckId=deck.id;render();}return;}
     if(action==='rv133-reset-roles'){
       const m=ui.modal;if(m?.type!=='rv133-note-editor')return;
-      window.RiftArmouryRoles.reset(m.name);roleEditorDirty=false;roleEditorDraft=null;renderModal();toast('Manual role overrides reset to automatic suggestions.');return;
+      const reset=window.RiftArmouryRoles.reset(m.name);if(!reset.saved){toast('Reset was NOT saved. Export JSON backup before leaving.',true);return;}roleEditorDirty=false;roleEditorDraft=null;renderModal();toast('Manual role overrides reset to automatic suggestions.');return;
     }
     if(action==='rv133-save-note'){
       const m=ui.modal;if(m?.type!=='rv133-note-editor')return;
@@ -338,7 +340,8 @@
       if((rawEnergy!==undefined&&rawEnergy!==''&&energy===null)||(rawPower!==undefined&&rawPower!==''&&power===null)){
         toast('Fallback costs must be between 0 and 20.',true);return;
       }
-      window.RiftArmouryRoles.saveSelection(m.name,selections,String(document.getElementById('rv133-note-text')?.value||''),{energy,power});
+      const result=window.RiftArmouryRoles.saveSelection(m.name,selections,String(document.getElementById('rv133-note-text')?.value||''),{energy,power});
+      if(!result.saved){toast('Strategic Roles were NOT saved. Check browser storage; export JSON backup.',true);return;}
       roleEditorDraft=null;roleEditorDirty=false;
       if(m.origin==='inventory'){if(m.returnType==='printing-detail')showModal('printing-detail',{id:m.printingId});else showModal('card',{name:m.name,printingId:m.printingId});}
       else{closeModal();}
@@ -422,6 +425,6 @@
     else render();
   });
   // Expose read-only analysis helpers for offline tests and future v1.34 engine.
-  window.RiftArmoury133={version:'1.33.4',roles:ROLES,cardNotes:noteFor,costData,costInfo,roleData,candidates:candidateList,restore:restoreRequirements,snapshot:(d,label)=>addSnapshot(d,d.entries,label),fingerprint};
+  window.RiftArmoury133={version:'1.35.2',roles:ROLES,cardNotes:noteFor,costData,costInfo,roleData,candidates:candidateList,restore:restoreRequirements,snapshot:(d,label)=>addSnapshot(d,d.entries,label),fingerprint};
   render();
 })();

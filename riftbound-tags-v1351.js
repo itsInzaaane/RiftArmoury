@@ -88,6 +88,8 @@
   if(text){for(const [name,pattern] of Object.entries(rs)){
    for(const part of parts){if(!pattern.test(part.text))continue;
     if(riskySelf.includes(name)&&opponentActs(part.text))continue;
+    // A printed negative Might change is a debuff, not a Might Buff.
+    if(name==='Might Buff'&&/(?:gets?|gain|grant|give)\b[^\n.;]{0,12}-\s*\d+\s*might\b/i.test(part.text)&&!/(?:\+\s*\d+\s*might|\b(?:increase|boost)\b)/i.test(part.text))continue;
     if(name==='Card Draw'&&part.kind==='trigger')continue;
     if(name==='Self Discard'&&part.kind==='trigger')continue;
     if(name==='Unit Generation'&&part.kind==='trigger')continue;
@@ -117,5 +119,5 @@
   return out;
  }
  const ALL=Object.values(groups).flat();
- return Object.freeze({version:'1.35.1',groups,ALL,KEYWORDS,CONTEXT,classify,readKeywords,contextual,sections});
+ return Object.freeze({version:'1.35.2',groups,ALL,KEYWORDS,CONTEXT,classify,readKeywords,contextual,sections});
 });

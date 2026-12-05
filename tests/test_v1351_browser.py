@@ -19,7 +19,7 @@ with sync_playwright() as p:
     import re
     html=(ROOT/'index.html').read_text()
     html=re.sub(r'<link[^>]+rel="stylesheet"[^>]*>', '', html)
-    for css in ['styles.css','features-v121.css','features-v132.css','features-v133.css','features-v134.css','features-v135.css','features-v1351-tags.css']:
+    for css in ['styles.css','features-v121.css','features-v132.css','features-v133.css','features-v134.css','features-v135.css','features-v1351-tags.css','features-v1352.css']:
         html=html.replace('</head>', '<style>'+ (ROOT/css).read_text() +'</style></head>')
     storage="""<script>
 const __localData=new Map();
@@ -40,7 +40,7 @@ Object.defineProperty(window,'sessionStorage',{configurable:true,value:{getItem(
     snapshot=page.evaluate('() => localStorage.getItem(DATA_KEY)')
     page.evaluate("() => { ui.tab='workshop';window.RiftArmoury134.workshop.mode='tags';render(); }")
     page.wait_for_timeout(200)
-    assert page.get_by_text('Riftbound Tags').count()>=1
+    assert page.get_by_text('Riftbound Strategic Roles').count()>=1
     assert page.locator('#rv1351-results').count()==1
     assert page.locator('#rv1351-category').count()==1
     assert page.locator('#rv1351-tag option').count()==57
@@ -56,13 +56,13 @@ Object.defineProperty(window,'sessionStorage',{configurable:true,value:{getItem(
     if first.count():
         first.click()
         assert page.locator('#modal-root .rv1351-tags').count()==1
-        assert page.get_by_text('Riftbound effect tags').count()>=1
+        assert page.get_by_text('Riftbound Strategic Roles').count()>=1
         page.evaluate('() => closeModal()')
     assert page.evaluate('() => localStorage.getItem(DATA_KEY)')==snapshot
     # A CSV export is produced from loaded (possibly incomplete) catalogue data.
     with page.expect_download(timeout=8000) as download_info:
         page.locator('[data-action="rv1351-export"]').click()
-    assert download_info.value.suggested_filename=='RiftArmoury-v1.35.1-Loaded-Card-Tags.csv'
+    assert download_info.value.suggested_filename=='RiftArmoury-v1.35.2-Strategic-Roles.csv'
     # Core local save/load logic must keep working with the extension loaded.
     roundtrip=page.evaluate("""() => {const deck=createDeck('v1351 QA Deck');
       if(!deck||!deck.id)return false;
@@ -78,4 +78,4 @@ Object.defineProperty(window,'sessionStorage',{configurable:true,value:{getItem(
     assert not errors, errors
     browser.close()
 server.shutdown()
-print('PASS v1.35.1 browser navigation, mobile layout, read-only collection, 56 tag filters')
+print('PASS v1.35.2 browser navigation, mobile role explorer, read-only collection, 56 role filters')

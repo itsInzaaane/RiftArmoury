@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 import re
 ROOT=Path(__file__).resolve().parents[1]
 html=re.sub(r'<link[^>]*>','',re.sub(r'<script[^>]*>.*?</script>','',(ROOT/'index.html').read_text(),flags=re.S))
-scripts=['cache-store-v1342.js','app.js','features-v121.js','features-v132.js','costs-v1331.js','roles-v1333.js','features-v133.js','features-v134.js','synergy-engine-v135.js','features-v135.js']
+scripts=['cache-store-v1342.js','app.js','features-v121.js','features-v132.js','costs-v1331.js','riftbound-tags-v1351.js','roles-v1352.js','features-v133.js','features-v134.js','synergy-engine-v135.js','features-v135.js']
 styles=['styles.css','features-v121.css','features-v132.css','features-v133.css','features-v134.css','features-v135.css']
 fixture=[
  {'id':'leg','code':'TST-L01','name':'Tester, Legend','type':'Legend','domains':['Fury','Chaos']},

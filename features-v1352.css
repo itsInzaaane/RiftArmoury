@@ -1,0 +1,11 @@
+/* v1.35.2: grouped Riftbound-specific roles; retains existing blue theme. */
+.rv1352-role-group{margin:10px 0;border:1px solid rgba(108,157,207,.27);border-radius:12px;padding:8px 10px;background:rgba(9,29,58,.35)}
+.rv1352-role-group summary{cursor:pointer;font-weight:700;color:#c9e5ff;padding:8px 4px;list-style:none}
+.rv1352-role-group summary::-webkit-details-marker{display:none}
+.rv1352-role-group summary:before{content:'▸';margin-right:8px;color:#73b3f1}.rv1352-role-group[open] summary:before{content:'▾'}
+.rv1352-migration{margin:12px 0;padding:12px;border:1px solid rgba(255,192,104,.38);border-radius:10px;background:rgba(96,61,24,.18)}
+.rv1352-migration summary{font-weight:700;cursor:pointer;color:#ffe0ac}
+.rv1352-legacy-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:.8rem}
+.rv1352-diff,.rv1352-review-note{margin:10px 0;border-left:3px solid #dbad6c;background:rgba(85,58,25,.22);padding:10px;color:#ffdfaf;border-radius:5px;font-size:.81rem}
+.rv1351-pill.manual{border-color:rgba(209,161,244,.66);background:rgba(90,48,134,.36)}
+@media(max-width:620px){.rv1352-role-group{padding:5px 8px}.rv1352-legacy-row{display:block}.rv1352-legacy-row span{display:block}}
