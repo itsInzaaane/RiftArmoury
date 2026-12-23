@@ -1,3 +1,29 @@
+# RiftArmoury v1.35.3 — My Decks Visual Refresh
+
+This is the complete GitHub Pages deployment package, built on v1.35.2. It introduces an artwork-led **My Decks** library and updated deck detail header. Workshop development remains paused; **this release does not add a separate Workshop tab** or change the existing intelligent-deck tools.
+
+## What's new
+- Responsive Legend-art deck tiles, search and completion filters.
+- Visible deck requirement counts for Legend, Chosen Champion, Main Deck, Runes and Battlefields; these are informational, **not a legality certification**.
+- Physical-card assignment progress and quick summaries for saved, fully assigned, Bulk-available and short decks.
+- Refreshed deck-detail hero that retains all existing card assignment, Save Deck and deck editing controls.
+- Homepage crop-area dimming now stays clipped within its image.
+- Strategic Role Explorer artwork opens a full-card preview on one tap; Role Evidence includes a full-art button and returns to evidence after closing the preview.
+
+## Installation and data safety
+1. Export a current **JSON backup** from your existing app.
+2. Extract this ZIP and upload the files to the same GitHub Pages repository and path. Do not upload the ZIP itself.
+3. Commit and wait for GitHub Pages deployment. Reopen or refresh the same website URL.
+4. Verify a deck's cards and assignments, Save Deck, and artwork settings survive a refresh.
+5. Do **not** clear browser data, change domain/origin, or uninstall before confirming your data.
+
+This package retains the localStorage collection key **`riftvault-local-v1`**. It does not intentionally change inventory, decks, card roles, physical allocations, original logo or blue theme.
+
+## Test results and limitations
+See `QA-REPORT-v1.35.3.md`. Scripted Chromium checks and offline regression suites passed. Real installed Android/PWA behaviour and remote catalogue images were not independently verified.
+
+---
+
 # RiftArmoury v1.35.2 — Unified Riftbound Strategic Roles
 
 This is the complete GitHub Pages/PWA application release built on v1.35.1. The old 27 generic roles have been replaced in the **running app** with the 56 Riftbound-specific effect roles across seven categories. The old classification JavaScript is no longer loaded; original *user data* is retained for migration and backup compatibility.
