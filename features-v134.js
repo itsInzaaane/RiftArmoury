@@ -346,6 +346,8 @@
    <p class="muted micro">Cropping is saved separately for mobile and desktop. Differences in screen dimensions can change the visible area slightly.</p></div>`:''}
    <div class="row wrap"><button class="btn btn-primary" data-action="rv134-art-save">Save artwork settings</button><button class="btn btn-ghost" data-action="rv134-art-default">Restore default rotation</button><button class="btn btn-ghost" data-action="rv134-art-close">Back to Home</button></div></div>`;
  }
+ // v1.35.4 navigation: flush pending crop edits before Android Back.
+ window.riftarmouryCropLeaveGuard=()=>!cropSaveTimer||flushCropSave();
  function showArtworkManager(){ui.modal=null;if(ui.tab!=='artwork')setTab('artwork');else render();}
  let cropSaveTimer=null;
  function queueCropSave(){clearTimeout(cropSaveTimer);cropSaveTimer=setTimeout(()=>{cropSaveTimer=null;save();},500);}

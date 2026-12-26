@@ -348,6 +348,7 @@
       render();toast('Strategic roles saved for this card in Inventory and Deck Workshop.');return;
     }
     if(action==='rv133-cancel'&&ui.modal?.type==='rv133-note-editor'&&ui.modal.origin==='inventory'){
+      if(roleEditorDirty&&!confirm('Discard unsaved Strategic Role changes?'))return;
       roleEditorDraft=null;roleEditorDirty=false;
       const m=ui.modal;if(m.returnType==='printing-detail')showModal('printing-detail',{id:m.printingId});else showModal('card',{name:m.name,printingId:m.printingId});return;
     }
@@ -383,7 +384,7 @@
       if(!d||!snap)return;
       addSnapshot(d,d.entries,'Before restore');restoreRequirements(d,snap);closeModal();render();toast('Previous decklist requirements restored. Compatible physical assignments preserved; excess returned to Bulk.');return;
     }
-    if(action==='rv133-cancel'){roleEditorDraft=null;roleEditorDirty=false;closeModal();return;}
+    if(action==='rv133-cancel'){if(roleEditorDirty&&!confirm('Discard unsaved Strategic Role changes?'))return;roleEditorDraft=null;roleEditorDirty=false;closeModal();return;}
   },true);
   document.addEventListener('change',event=>{
     if(event.target?.id==='rv133-deck-select'){ws.deckId=event.target.value;ws.fromId='';ws.query='';render();}
@@ -424,6 +425,15 @@
     }else if(ui.modal){renderModal();}
     else render();
   });
+  // v1.35.4 navigation: protect unsaved strategic-role edits when Android Back
+  // or another app tab attempts to leave the editor.
+  window.riftarmouryRoleHasUnsaved=()=>ui.modal?.type==='rv133-note-editor'&&roleEditorDirty;
+  window.riftarmouryRoleLeaveGuard=()=>{
+    if(!window.riftarmouryRoleHasUnsaved())return true;
+    if(!confirm('Discard unsaved Strategic Role changes?'))return false;
+    roleEditorDirty=false;roleEditorDraft=null;
+    return true;
+  };
   // Expose read-only analysis helpers for offline tests and future v1.34 engine.
   window.RiftArmoury133={version:'1.35.2',roles:ROLES,cardNotes:noteFor,costData,costInfo,roleData,candidates:candidateList,restore:restoreRequirements,snapshot:(d,label)=>addSnapshot(d,d.entries,label),fingerprint};
   render();

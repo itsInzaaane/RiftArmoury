@@ -34,7 +34,11 @@
   function deckTile(deck){
     const s=stateOf(deck);
     const legend=deck.entries.find(e=>e.section==='Legend');
-    return `<button type="button" class="rvdr-deck" data-action="open-deck" data-id="${esc(deck.id)}" data-rvdr-name="${esc(deck.name.toLocaleLowerCase())}" data-rvdr-status="${s.kind}" data-rvdr-ready="${s.plan.ready>0?'yes':'no'}" aria-label="Open ${esc(deck.name)}, ${s.title}">
+    const primary=window.rvUi1354?.primaryDeckId?.()===deck.id;
+    const all=window.rvUi1354?.sortedDecks?.(state.decks)||state.decks||[];
+    const index=all.findIndex(d=>d.id===deck.id);
+    const starMarkup=`<button type="button" class="rvdr-primary-star ${primary?'is-primary':''}" data-rv-primary-deck="${esc(deck.id)}" aria-label="${primary?'Remove Main Deck star from':'Make Main Deck:'} ${esc(deck.name)}" aria-pressed="${primary?'true':'false'}" title="${primary?'Main Deck (tap to unstar)':'Star as Main Deck'}">${primary?'★':'☆'}</button>`;
+    return `<div class="rvdr-deck-shell ${primary?'rvdr-is-primary':''}"  data-rvdr-name="${esc(deck.name.toLocaleLowerCase())}" data-rvdr-status="${s.kind}" data-rvdr-ready="${s.plan.ready>0?'yes':'no'}"><button type="button" class="rvdr-deck" data-action="open-deck" data-id="${esc(deck.id)}" data-rvdr-name="${esc(deck.name.toLocaleLowerCase())}" data-rvdr-status="${s.kind}" data-rvdr-ready="${s.plan.ready>0?'yes':'no'}" aria-label="Open ${esc(deck.name)}, ${s.title}">
       ${cover(deck)}
       <div class="rvdr-deck-body">
         <div class="rvdr-name-row"><div class="rvdr-title-group"><h3>${esc(deck.name)}</h3><span class="rvdr-subtitle">${legend?`Legend · ${esc(legend.name)}`:'Legend not selected'}</span></div><span class="rvdr-chevron" aria-hidden="true">›</span></div>
@@ -42,10 +46,10 @@
         <div class="rvdr-progress" role="progressbar" aria-label="Physical card allocation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${s.pct}"><span style="width:${s.pct}%"></span></div>
         ${breakdown(deck,true)}
       </div>
-    </button>`;
+    </button><div class="rvdr-move-actions">${starMarkup}<span>${primary?'Main Deck':'Star as main'}</span><button type="button" data-rv-move-deck="${esc(deck.id)}" data-rv-dir="-1" aria-label="Move ${esc(deck.name)} up" ${index<=0||primary||all[index-1]?.id===window.rvUi1354?.primaryDeckId?.()?'disabled':''}>↑</button><button type="button" data-rv-move-deck="${esc(deck.id)}" data-rv-dir="1" aria-label="Move ${esc(deck.name)} down" ${index>=all.length-1||primary?'disabled':''}>↓</button></div></div>`;
   }
   function listing(){
-    const decks=state.decks||[];
+    const decks=window.rvUi1354?.sortedDecks?.(state.decks)||state.decks||[];
     const statuses=decks.map(d=>stateOf(d));
     const complete=statuses.filter(s=>s.kind==='complete').length;
     const ready=statuses.filter(s=>s.plan.ready>0).length;
@@ -71,7 +75,7 @@
     return listing();
   };
   function applyFilters(){
-    const cards=Array.from(document.querySelectorAll('.rvdr-deck-grid > .rvdr-deck'));
+    const cards=Array.from(document.querySelectorAll('.rvdr-deck-grid > .rvdr-deck-shell'));
     if(!cards.length)return;
     let visible=0;
     const query=view.query.trim().toLocaleLowerCase();
@@ -82,6 +86,13 @@
         (view.filter==='all'||status===view.filter||(view.filter==='ready'&&card.dataset.rvdrReady==='yes'));
       card.hidden=!show;
       if(show)visible++;
+    }
+    const canMove=view.filter==='all'&&!query;
+    const listed=window.rvUi1354?.sortedDecks?.(state.decks)||state.decks||[];
+    const pinned=window.rvUi1354?.primaryDeckId?.()||'';
+    for(const button of document.querySelectorAll('.rvdr-move-actions [data-rv-move-deck]')){
+      const i=listed.findIndex(d=>d.id===button.dataset.rvMoveDeck),j=i+Number(button.dataset.rvDir);
+      button.disabled=!canMove||i<0||j<0||j>=listed.length||listed[i]?.id===pinned||listed[j]?.id===pinned;
     }
     const empty=document.querySelector('.rvdr-no-filter');if(empty)empty.hidden=visible!==0;
   }

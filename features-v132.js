@@ -247,25 +247,45 @@ document.addEventListener('change',event=>{
  * Only actual navigation changes push history, not rerenders or stock edits. */
 const v132History={started:false,restoring:false,currentKey:'',currentRoute:null,stack:[],index:0};
 function v132Route(){
+ // The selected deck and inventory set are screens; an open card or help dialog
+ // is a child screen. Include them so the Android gesture closes only one layer.
  const modal=ui.modal&&{...ui.modal};
- // Transient verification state is kept by the live UI, not navigation history.
- return {tab:ui.tab,deckId:ui.tab==='decks'?ui.deckId:null,modal};
+ return {tab:ui.tab,deckId:ui.tab==='decks'?ui.deckId:null,
+   inventorySet:ui.tab==='inventory'?(ui.inventorySet||null):null,
+   modal,help:window.rvUi1354Help?.currentId?.()||'',scrollY:0};
 }
-function v132RouteKey(route){return JSON.stringify([route.tab,route.deckId,route.modal?.type||'',route.modal?.id||'',route.modal?.entryId||'',route.modal?.deckId||'',route.modal?.printingId||'']);}
+function v132RouteKey(route){
+ const m=route.modal||{};
+ return JSON.stringify([route.tab,route.deckId,route.inventorySet||'',m.type||'',m.id||'',m.entryId||'',m.deckId||'',m.printingId||'',m.name||'',m.target||'',m.snapshotId||'',route.help||'']);
+}
+function v132RememberScroll(){
+ if(!v132History.started||v132History.restoring)return;
+ const r=v132History.currentRoute;if(!r)return;
+ r.scrollY=Math.max(0,window.scrollY||0);
+ try{history.replaceState({riftvaultV132:true,idx:v132History.index,route:r},'');}catch(e){}
+}
+function v132Motion(direction){
+ const main=document.getElementById('main');
+ if(!main||document.documentElement.dataset.motion==='off'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ main.classList.remove('rv-motion-forward','rv-motion-back');
+ // Force a fresh animation only when moving between actual app screens.
+ void main.offsetWidth;
+ main.classList.add(direction==='back'?'rv-motion-back':'rv-motion-forward');
+}
 function v132TrackRoute(){
  if(v132History.restoring)return;
  const route=v132Route(),key=v132RouteKey(route);
  if(!v132History.started){
   v132History.started=true;v132History.currentKey=key;v132History.currentRoute=route;
   v132History.stack=[{key,route}];v132History.index=0;
-  try{history.replaceState({riftvaultV132:true,idx:0,route},'');}catch(e){}
+  try{history.replaceState({riftvaultV132:true,idx:0,route},'');history.scrollRestoration='manual';}catch(e){}
   return;
  }
  if(key===v132History.currentKey)return;
- // The allocation prompt replaces the add-cards picker in the SAME workflow.
- // Keeping it in the same browser-history slot means Back from the prompt
- // returns to the deck, not to an obsolete picker or duplicate screen.
- if(v132History.currentRoute?.modal?.type==='v132-deck-builder'&&route.modal?.type==='v132-assign-prompt'&&route.tab===v132History.currentRoute.tab&&route.deckId===v132History.currentRoute.deckId){
+ const old=v132History.currentRoute;
+ // Completing an add-cards workflow replaces its picker instead of leaving
+ // the picker behind as an obsolete Back destination.
+ if(old?.modal?.type==='v132-deck-builder'&&route.modal?.type==='v132-assign-prompt'&&route.tab===old.tab&&route.deckId===old.deckId){
   v132History.currentKey=key;v132History.currentRoute=route;
   v132History.stack[v132History.index]={key,route};
   try{history.replaceState({riftvaultV132:true,idx:v132History.index,route},'');}catch(e){}
@@ -273,34 +293,51 @@ function v132TrackRoute(){
  }
  const previous=v132History.stack[v132History.index-1];
  if(previous?.key===key){
-  // The user navigated to the immediate previous app screen via an on-screen
-  // back/close button. Reuse the entry rather than inserting a duplicate.
+  // On-screen close/back should reuse the previous native history entry.
   v132History.currentKey=key;v132History.currentRoute=route;
-  history.back();return;
+  try{history.back();}catch(e){}
+  return;
  }
  const idx=v132History.index+1;
  v132History.stack=v132History.stack.slice(0,idx);
  v132History.stack.push({key,route});v132History.index=idx;
  v132History.currentKey=key;v132History.currentRoute=route;
  try{history.pushState({riftvaultV132:true,idx,route},'');}catch(e){}
+ if(route.tab!==old?.tab||route.deckId!==old?.deckId||route.inventorySet!==old?.inventorySet)v132Motion('forward');
 }
 const v132RenderBeforeNav=render;
 render=function(){const r=v132RenderBeforeNav();v132TrackRoute();return r;};
+// Many previews call renderModal() without calling render(). Track those too;
+// otherwise hardware Back skips the preview or needs several presses.
+const v132ModalBeforeNav=renderModal;
+renderModal=function(){const r=v132ModalBeforeNav();v132TrackRoute();return r;};
+window.RiftArmouryNav132={track:v132TrackRoute,rememberScroll:v132RememberScroll,route:v132Route,canGoBack:()=>v132History.index>0,goBack:()=>history.back()};
+// Capture the old scroll location before a page/deck navigation rerenders it.
+document.addEventListener('click',event=>{
+ if(event.target.closest('[data-nav],[data-action="open-deck"],[data-action="back-to-decks"],[data-action="rv134-art-manager"],[data-action="rv134-art-close"]'))v132RememberScroll();
+},true);
 window.addEventListener('popstate',event=>{
  const next=event.state;
  if(!next?.riftvaultV132||!next.route)return;
  const route=next.route;
+ if(typeof window.riftarmouryCanNavigateBack==='function'&&!window.riftarmouryCanNavigateBack(route)){
+  try{history.pushState({riftvaultV132:true,idx:v132History.index,route:v132History.currentRoute},'');}catch(e){}
+  return;
+ }
  v132History.restoring=true;
  try{
   if(ui.tab==='scan'&&route.tab!=='scan'&&(scanner.running||scanner.starting))stopScanner();
   ui.tab=route.tab;
   ui.deckId=route.tab==='decks'&&findDeck(route.deckId)?route.deckId:null;
+  if(route.tab==='inventory')ui.inventorySet=route.inventorySet||null;
   ui.modal=route.modal||null;
   v132History.index=next.idx;
   v132History.currentKey=v132RouteKey(route);
   v132History.currentRoute=route;
+  window.rvUi1354Help?.restore?.(route.help||'');
   render();
-  window.scrollTo(0,0);
+  v132Motion('back');
+  requestAnimationFrame(()=>{if(!ui.modal)window.scrollTo({top:route.scrollY||0,behavior:'instant'});});
  }finally{v132History.restoring=false;}
 });
 // Patch legacy rune-count editor to prevent incompatible Rune types from being

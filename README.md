@@ -1,3 +1,31 @@
+# RiftArmoury v1.35.4 — Subtle & Premium Usability Update
+
+**Update over v1.35.3.** The full inventory/deck app is included, with the existing logo, blue palette, and local collection storage key `riftvault-local-v1` unchanged.
+
+### New in 1.35.4
+
+- **Subtle & Premium motion**: short page slide/fade and reverse Back transitions, smooth dialogs and card interactions; switch off under **Settings & Backup → App animations**; OS Reduce Motion is honoured.
+- **Contextual `i` help on every major page**, with dedicated details for card dialogs, artwork, scanner, decks, roles, workshop, settings, and counter. Critical storage errors still remain visibly displayed.
+- **More natural Android browser Back:** help layers and card modals close first, returning to previously visited tabs/decks; original scroll position is restored when supported; scanner camera stops when exiting Scanner. Unsaved Strategic Role changes prompt before leaving. The on-screen Back arrow uses browser history rather than adding redundant steps.
+- **Advanced Inventory filters**: select multiple sets, card type, domain, Energy range and Power range alongside existing name/code search and sorting. Unknown card costs do not count as zero.
+- **Reorder saved decks** using ↑ and ↓. Star exactly one saved deck as your Main/Favourite deck and it pins to the top; those preferences persist locally across refreshes. Decklist/card allocations never change when arranging decks.
+- **Within-deck display:** Main Deck appears first (this is separate from favourite-deck ordering); no unnecessary section-order controls.
+- **Workshop development remains paused.** Existing Workshop features are retained unchanged except for shared navigation/help/transition support.
+
+### Important upgrade instructions
+
+1. Export a **JSON backup** from the installed app before uploading new files.
+2. Extract the ZIP and deploy its **entire contents** to the same GitHub Pages root, replacing all previously deployed assets.
+3. Let GitHub Pages finish deploying. Reload the app, keeping the same browser origin so existing local inventory remains available.
+4. Verify a saved deck, its card assignments, an Inventory search, the star pin, and Android Back. Never clear site data or uninstall before backing up.
+5. If storage reports **unsaved changes**, export JSON immediately and use Retry Save; do not refresh until saved.
+
+### Test status
+
+See `QA-REPORT-v1.35.4.md`. Automated offline and isolated Chromium tests passed for app navigation, modal history, unsaved editor guards, saved deck ordering, filters, storage quota recovery, role editing, and core legacy functionality. The sandbox **does not permit true local/HTTPS page navigation or an installed Android PWA test**. Real-device refresh and camera tests must be performed after deployment.
+
+---
+
 # RiftArmoury v1.35.3 — My Decks Visual Refresh
 
 This is the complete GitHub Pages deployment package, built on v1.35.2. It introduces an artwork-led **My Decks** library and updated deck detail header. Workshop development remains paused; **this release does not add a separate Workshop tab** or change the existing intelligent-deck tools.

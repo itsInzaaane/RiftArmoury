@@ -1,0 +1,51 @@
+/* v1.35.4 staged usability — preserve original RiftArmoury dark-blue palette. */
+.rv-info-button{display:inline-grid;place-items:center;vertical-align:middle;width:23px;height:23px;margin:0 3px;border:1px solid #4e82b9;border-radius:50%;color:#badcff;background:#173352;font:800 13px/1 system-ui,sans-serif;cursor:pointer;flex:none}.rv-info-button:hover,.rv-info-button:focus-visible{background:#234d78;outline-color:#78b4ed}
+.rv-mini-hint{display:flex;align-items:center;gap:6px;flex-wrap:wrap;color:#a9c7e6;font-size:12px;margin:9px 0 15px}
+.rv-help-shade{position:fixed;inset:0;z-index:9999;background:#030b1aba;display:grid;place-items:center;padding:20px}.rv-help-dialog{background:#10213c;color:#f1f7ff;border:1px solid #416b9b;box-shadow:0 20px 70px #0009;border-radius:16px;padding:22px;width:min(420px,100%);max-height:80vh;overflow:auto}.rv-help-heading{display:flex;justify-content:space-between;gap:12px;align-items:center}.rv-help-heading h3{margin:0;font-size:19px}.rv-help-dialog p{font-size:14px;line-height:1.65;color:#c4d4ed;margin:14px 0 22px}.rv-help-x{font-size:26px;color:#cce5ff;border:0;background:transparent;cursor:pointer;line-height:1;padding:5px}
+.rv-inventory-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:12px}.rv-inventory-head h3{margin:0}.rv-found-count{margin-left:auto;color:#9dc6ed;font-size:12px;font-weight:750}
+.rv-deep-inventory{min-width:0}.rv-deep-inventory .sort-toolbar{margin-bottom:12px}.rv-deep-filters{border:1px solid #315175;border-radius:12px;background:#0f2038;margin:10px 0 15px;overflow:hidden}.rv-deep-filters>summary{display:flex;align-items:center;justify-content:space-between;cursor:pointer;list-style:none;gap:12px;color:#cfe6ff;padding:12px 14px;font-weight:700;font-size:13px}.rv-deep-filters>summary::-webkit-details-marker{display:none}.rv-filter-chevron{font-size:18px}.rv-filter-active{font-size:10px;border-radius:15px;padding:3px 8px;color:#9fd4ff;background:#20476d;margin-left:7px}.rv-filter-body{padding:0 14px 15px;border-top:1px solid #27415f}.rv-sets-label{font-size:12px;color:#c3d7ef;font-weight:700;margin:13px 0 10px}.rv-sets-hint{font-weight:400;color:#9cb5d2;margin-left:7px}.rv-filter-set-grid{display:flex;flex-wrap:wrap;gap:7px}.rv-set-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 9px;background:#172e4b;border:1px solid #355a80;border-radius:9px;font-size:12px;color:#d0e1fa;cursor:pointer}.rv-set-chip:has(input:checked){border-color:#71b3f8;background:#1a4b78}.rv-set-chip input{accent-color:#6daeee}.rv-filter-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}.rv-filter-field{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#bfd4ef;min-width:0}.rv-filter-field select{min-width:0;max-width:100%;width:100%;height:39px;background:#101d33}.rv-filter-actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:14px}.rv-inventory-prompt{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#a6c0dc;font-size:12px}
+.rvdr-deck-shell{display:flex;flex-direction:column;min-width:0;border-radius:19px}.rvdr-deck-shell>.rvdr-deck{flex:1;width:100%}.rvdr-deck-shell[hidden]{display:none!important}.rvdr-move-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:7px 9px;background:#0f2039;border:1px solid #345176;border-top:0;border-radius:0 0 13px 13px}.rvdr-move-actions>span{margin-right:auto;font-size:11px;color:#90aece}.rvdr-move-actions button,.rv-move{border:1px solid #39628f;border-radius:8px;background:#1b3c61;color:#ddedff;cursor:pointer;font-weight:700;min-width:38px;min-height:32px}.rvdr-move-actions button:disabled,.rv-move:disabled{opacity:.35;cursor:not-allowed}.rvdr-deck-shell .rvdr-deck{border-radius:17px 17px 0 0}
+.rv-section-order{border:1px solid #35587b;background:#10233f;border-radius:12px;margin:11px 0;padding:0 12px}.rv-section-order>summary{cursor:pointer;min-height:41px;display:flex;gap:9px;align-items:center;font-weight:700;color:#d6e8fc;font-size:13px}.rv-section-order .rv-info-button{margin-left:auto}.rv-section-order-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:7px 0 12px}.rv-section-order-item{display:flex;align-items:center;justify-content:space-between;border:1px solid #2e4f73;border-radius:9px;padding:6px 8px;gap:8px;font-size:12px;color:#c7dbf4}.rv-section-order-item div{display:flex;gap:6px}
+@media(max-width:600px){.rv-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.rv-section-order-items{grid-template-columns:1fr}.rv-inventory-head h3{font-size:17px}.rv-deep-inventory .sort-toolbar{flex-wrap:wrap}.rv-deep-inventory .sort-toolbar .search-wrap{flex:1 0 100%}}
+/* The counts are already displayed in deck columns; move explanatory text behind ⓘ. */
+.rv-deck-location-note{display:none!important}
+.rv-deck-row-status{font-size:11px!important;line-height:1.3!important}
+
+/* One user-selected Main Deck: clear star, always pinned above other deck tiles. */
+.rvdr-move-actions .rvdr-primary-star{font-size:23px;font-weight:500;line-height:1;min-width:39px;min-height:36px;border-radius:10px;background:#172e4e;color:#9db9d9;border:1px solid #3c648d}
+.rvdr-move-actions .rvdr-primary-star.is-primary{color:#ffd16c;background:#3a322c;border-color:#bd8e44;text-shadow:0 0 10px #ffd16c55}
+.rvdr-move-actions .rvdr-primary-star:focus-visible{outline:2px solid #80c2ff;outline-offset:2px}
+.rvdr-deck-shell.rvdr-is-primary>.rvdr-deck{border-color:#bd8e44}
+.rvdr-deck-shell.rvdr-is-primary>.rvdr-move-actions{border-color:#bd8e44}
+.rvdr-move-actions>span{white-space:nowrap}
+/* v1.35.4 Subtle & Premium motion: short, low-amplitude, GPU-friendly. */
+.rv-title-line{display:flex;align-items:center;gap:9px;min-width:0}
+.rv-title-line #page-title{min-width:0}
+.rv-title-line .rv-info-button{width:25px;height:25px;flex:none}
+.rv-inline-context{display:inline-flex;align-items:center;margin-left:5px}
+.rv-modal-info{display:inline-flex;align-items:center;margin-left:auto;flex:none}
+.rv-modal-info+.btn{margin-left:3px}
+.rv-motion-settings .row-between{align-items:center;gap:12px}
+.rv-motion-settings .select{max-width:230px}
+.rv-info-button{transition:background-color .16s ease,border-color .16s ease,transform .16s ease}
+.rv-info-button:active{transform:scale(.94)}
+@keyframes rvPageForward{from{opacity:.4;transform:translate3d(0,8px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes rvPageBack{from{opacity:.55;transform:translate3d(-6px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@keyframes rvDialogIn{from{opacity:0;transform:translate3d(0,9px,0) scale(.982)}to{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes rvFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes rvDeckEnter{from{opacity:.68;transform:translate3d(0,6px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@media (prefers-reduced-motion:no-preference){
+ html:not([data-motion="off"]) #main.rv-motion-forward{animation:rvPageForward 205ms cubic-bezier(.22,1,.36,1) both}
+ html:not([data-motion="off"]) #main.rv-motion-back{animation:rvPageBack 195ms cubic-bezier(.22,1,.36,1) both}
+ html:not([data-motion="off"]) .modal-backdrop,html:not([data-motion="off"]) .art-preview-backdrop,html:not([data-motion="off"]) .rv-help-shade{animation:rvFadeIn 155ms ease-out both}
+ html:not([data-motion="off"]) .modal,html:not([data-motion="off"]) .art-preview-dialog,html:not([data-motion="off"]) .rv-help-dialog{animation:rvDialogIn 185ms cubic-bezier(.22,1,.36,1) both}
+ html:not([data-motion="off"]) .rvdr-deck-shell{animation:rvDeckEnter 185ms cubic-bezier(.22,1,.36,1) both}
+ html:not([data-motion="off"]) .rvdr-deck,html:not([data-motion="off"]) .rvdr-primary-star,html:not([data-motion="off"]) .btn{transition:transform 155ms ease,box-shadow 155ms ease,border-color 155ms ease,background-color 155ms ease}
+ html:not([data-motion="off"]) .rvdr-deck:active,html:not([data-motion="off"]) .btn:active{transform:scale(.993)}
+ html:not([data-motion="off"]) .rvdr-primary-star:active{transform:scale(.88)}
+}
+@media (prefers-reduced-motion:reduce){#main.rv-motion-forward,#main.rv-motion-back,.modal-backdrop,.art-preview-backdrop,.rv-help-shade,.modal,.art-preview-dialog,.rv-help-dialog,.rvdr-deck-shell{animation:none!important;transition:none!important}}
+html[data-motion="off"] #main.rv-motion-forward,html[data-motion="off"] #main.rv-motion-back,html[data-motion="off"] .modal-backdrop,html[data-motion="off"] .art-preview-backdrop,html[data-motion="off"] .rv-help-shade,html[data-motion="off"] .modal,html[data-motion="off"] .art-preview-dialog,html[data-motion="off"] .rv-help-dialog,html[data-motion="off"] .rvdr-deck-shell{animation:none!important;transition:none!important}
+@media(max-width:600px){.rv-title-line{gap:7px}.rv-title-line #page-title{font-size:clamp(17px,5.4vw,26px)}.rv-motion-settings .select{width:100%;max-width:none}}
+
+.rv-header-back{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;flex:none;border:1px solid #35587e;background:#142e4c;border-radius:10px;color:#cfe5ff;font-size:26px;line-height:1;cursor:pointer;margin-right:2px}.rv-header-back[hidden]{display:none!important}.rv-header-back:focus-visible{outline:2px solid #80c2ff;outline-offset:2px}
